@@ -496,7 +496,7 @@ main {
 
 .historical-chart__canvas {
     width: 100%;
-    min-height: 380px;
+    min-height: 520px; // matches CHART_HEIGHT in ClimateHistoryChart.js
     // uPlot's legend colour swatches carry their own stroke; keep the legend
     // text itself in step with the page foreground for both themes.
     .u-legend {

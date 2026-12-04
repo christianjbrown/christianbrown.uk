@@ -265,8 +265,8 @@ export default {
         title: 'Klimahistorik',
         loading: 'Indlæser klimahistorik…',
         error: 'Kunne ikke indlæse klimahistorikken lige nu.',
-        zoomInLabel: 'Zoom ind – finere opløsning, kortere periode',
-        zoomOutLabel: 'Zoom ud – grovere opløsning, længere periode',
+        zoomInLabel: 'Zoom ind mod nu',
+        zoomOutLabel: 'Zoom ud',
         series: {
             outside: 'Udetemperatur',
             insideMin: 'Indetemperatur (min.)',
@@ -284,6 +284,12 @@ export default {
         metricTitle: {
             temperature: 'Temperatur',
             humidity: 'Luftfugtighed',
+        },
+        granularity: {
+            raw: 'hver måling',
+            hourly: 'pr. time',
+            daily: 'dagligt',
+            perSlice: 'pr. {size}',
         },
         resolutions: {
             'hourly-day': 'Sidste dag · pr. time',

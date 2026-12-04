@@ -265,8 +265,8 @@ export default {
         title: 'Klimaatgeschiedenis',
         loading: 'Klimaatgeschiedenis laden…',
         error: 'Kan de klimaatgeschiedenis op dit moment niet laden.',
-        zoomInLabel: 'Inzoomen – fijnere resolutie, kortere periode',
-        zoomOutLabel: 'Uitzoomen – grovere resolutie, langere periode',
+        zoomInLabel: 'Inzoomen richting nu',
+        zoomOutLabel: 'Uitzoomen',
         series: {
             outside: 'Buitentemperatuur',
             insideMin: 'Binnentemperatuur (min.)',
@@ -284,6 +284,12 @@ export default {
         metricTitle: {
             temperature: 'Temperatuur',
             humidity: 'Luchtvochtigheid',
+        },
+        granularity: {
+            raw: 'elke meting',
+            hourly: 'per uur',
+            daily: 'per dag',
+            perSlice: 'per {size}',
         },
         resolutions: {
             'hourly-day': 'Laatste dag · per uur',

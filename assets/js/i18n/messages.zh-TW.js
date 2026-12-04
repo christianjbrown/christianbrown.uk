@@ -261,8 +261,8 @@ export default {
         title: '氣候歷史',
         loading: '正在載入氣候歷史…',
         error: '暫時無法載入氣候歷史。',
-        zoomInLabel: '放大 — 更精細的解析度、更短的時間範圍',
-        zoomOutLabel: '縮小 — 更粗略的解析度、更長的時間範圍',
+        zoomInLabel: '向現在放大',
+        zoomOutLabel: '縮小',
         series: {
             outside: '室外溫度',
             insideMin: '室內最低溫度',
@@ -280,6 +280,12 @@ export default {
         metricTitle: {
             temperature: '溫度',
             humidity: '濕度',
+        },
+        granularity: {
+            raw: '每次讀數',
+            hourly: '每小時',
+            daily: '每天',
+            perSlice: '每{size}',
         },
         resolutions: {
             'hourly-day': '最近一天 · 每小時',

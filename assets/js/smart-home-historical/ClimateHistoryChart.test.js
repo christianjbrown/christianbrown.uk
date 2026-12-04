@@ -1,19 +1,27 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import ClimateHistoryChart from './ClimateHistoryChart.js';
-import { HISTORICAL_CONTRACT } from './contract.js';
+import { ZOOM_SETTINGS } from './zoomSettings.js';
 
-const BUCKETS = [
-    {
-        date: '2026-07-19',
-        insideMaxTemp: 24.1, insideMinTemp: 19.3, outsideMaxTemp: 22.6,
-        insideMaxHumidity: 58, insideMinHumidity: 41, outsideMaxHumidity: 73,
-    },
-    {
-        date: '2026-07-20',
-        insideMaxTemp: 25.0, insideMinTemp: 20.1, outsideMaxTemp: null,
-        insideMaxHumidity: 60, insideMinHumidity: 44, outsideMaxHumidity: null,
-    },
+const HOUR = 3600;
+const DAY = 86400;
+const HOURS_IN_BUNDLE = 48;
+const BUNDLE_START = Date.UTC(2026, 6, 19) / 1000;
+const BUNDLE_END = BUNDLE_START + (HOURS_IN_BUNDLE - 1) * HOUR;
+const OVERVIEW_START = Date.UTC(2026, 6, 1) / 1000;
+
+// 48 hourly buckets over 19 and 20 July: temperatures climb with the hour so the
+// rolling band is easy to predict.
+const HOURLY = Array.from({ length: HOURS_IN_BUNDLE }, (_, i) => ({
+    date: i < 24 ? '2026-07-19' : '2026-07-20',
+    hour: i % 24,
+    insideMinTemp: 10 + i, insideMaxTemp: 20 + i, outsideMaxTemp: 15,
+    insideMinHumidity: 30 + i, insideMaxHumidity: 50 + i, outsideMaxHumidity: i === 0 ? null : 70,
+}));
+
+const DAILY = [
+    { date: '2026-07-01', insideMinTemp: 1, insideMaxTemp: 2, outsideMaxTemp: 3, insideMinHumidity: 4, insideMaxHumidity: 5, outsideMaxHumidity: 6 },
+    { date: '2026-07-20', insideMinTemp: 1, insideMaxTemp: 2, outsideMaxTemp: 3, insideMinHumidity: 4, insideMaxHumidity: 5, outsideMaxHumidity: 6 },
 ];
 
 const COLOR_VARS = {
@@ -24,6 +32,9 @@ const COLOR_VARS = {
     '--cc-axis': '#aaa',
     '--cc-text': '#222',
 };
+
+const CURSOR = { drag: { x: true } };
+const HOOKS = { ready: [] };
 
 let themeObserverCb;
 let mediaChangeCb;
@@ -36,24 +47,36 @@ function fakeUplot() {
         this.target = target;
         this.destroy = vi.fn();
         this.setSize = vi.fn();
+        this.setScale = vi.fn();
         instances.push(this);
     }
     FakeUplot.instances = instances;
     return FakeUplot;
 }
 
-function resolvingFetcher(buckets = BUCKETS) {
-    const routes = [];
+// A fetcher factory answering each route from a table; a missing route rejects.
+function routeFetcher(routes = { 'hourly-1-month': HOURLY, 'daily-12-month': DAILY }) {
+    const asked = [];
     const factory = (route) => {
-        routes.push(route);
-        return { fetch: () => Promise.resolve(buckets) };
+        asked.push(route);
+        return {
+            fetch: () => (route in routes ? Promise.resolve(routes[route]) : Promise.reject(new Error('boom'))),
+        };
     };
-    factory.routes = routes;
+    factory.asked = asked;
     return factory;
 }
 
-function rejectingFetcher() {
-    return () => ({ fetch: () => Promise.reject(new Error('boom')) });
+function fakeRangeLoader() {
+    return { request: vi.fn() };
+}
+
+function fakeGestures() {
+    const create = vi.fn((handlers) => {
+        create.handlers = handlers;
+        return { cursorOptions: () => CURSOR, hooks: () => HOOKS };
+    });
+    return create;
 }
 
 function makeEls() {
@@ -69,6 +92,25 @@ function makeEls() {
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+// Builds a chart with fakes for everything injected; `start()` is left to the test.
+function build({ routes, catalogue, settings } = {}) {
+    const els = makeEls();
+    const uPlot = fakeUplot();
+    const fetcher = routeFetcher(routes);
+    const loader = fakeRangeLoader();
+    const gestures = fakeGestures();
+    const chart = catalogue === undefined
+        ? new ClimateHistoryChart(els, uPlot, fetcher, loader, gestures)
+        : new ClimateHistoryChart(els, uPlot, fetcher, loader, gestures, catalogue, settings);
+    return { els, uPlot, fetcher, loader, gestures, chart };
+}
+
+async function started(options) {
+    const built = build(options);
+    await built.chart.start();
+    return built;
+}
 
 beforeEach(() => {
     document.body.innerHTML = '';
@@ -96,288 +138,382 @@ afterEach(() => {
 });
 
 describe('ClimateHistoryChart', () => {
-    it('renders the default (hourly-1-month) view on start, coloured from the CSS tokens', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        const fetcher = resolvingFetcher();
+    describe('first view', () => {
+        it('draws the bundle hourly month coloured from the CSS tokens and reads the daily year for bounds', async () => {
+            const { els, uPlot, fetcher } = await started();
 
-        await new ClimateHistoryChart(els, uPlot, fetcher).start();
+            expect(fetcher.asked).toEqual(['daily-12-month', 'hourly-1-month']);
+            expect(uPlot.instances).toHaveLength(1);
 
-        expect(fetcher.routes).toEqual(['hourly-1-month']);
-        expect(uPlot.instances).toHaveLength(1);
+            const plot = uPlot.instances[0];
+            expect(plot.target).toBe(els.chart);
+            expect(plot.opts.height).toBe(520);
+            expect(plot.opts.cursor).toBe(CURSOR);
+            expect(plot.opts.hooks).toBe(HOOKS);
+            expect(plot.opts.series[1].stroke).toBe('#555');
+            expect(plot.opts.series[2].stroke).toBe('#75923c');
+            expect(plot.opts.series[1].label).toBe('Outside temperature');
+            expect(plot.opts.bands[0]).toEqual({ series: [3, 2], fill: 'rgba(117,146,60,.18)' });
+            expect(plot.opts.axes[0].values).toBeTypeOf('function');
+            expect(plot.opts.series[0].value).toBeTypeOf('function');
+            expect(plot.opts.axes[0].incrs).toBeUndefined();
+            expect(plot.opts.series[1].value({}, 18)).toBe('18.00°C');
+            expect(plot.setScale).toHaveBeenCalledWith('x', { min: BUNDLE_START, max: BUNDLE_END });
 
-        const plot = uPlot.instances[0];
-        expect(plot.target).toBe(els.chart);
-        // Legend order (left→right): outside, inside min, inside max — so the data
-        // columns are [x, outsideMax, insideMin, insideMax]; the null outside is a gap.
-        expect(plot.data).toEqual([
-            [Date.UTC(2026, 6, 19) / 1000, Date.UTC(2026, 6, 20) / 1000],
-            [22.6, null],
-            [19.3, 20.1],
-            [24.1, 25.0],
-        ]);
-        expect(plot.opts.series[1].stroke).toBe('#555');
-        expect(plot.opts.series[2].stroke).toBe('#75923c');
-        expect(plot.opts.series[3].stroke).toBe('#75923c');
-        expect(plot.opts.series[1].label).toBe('Outside temperature');
-        expect(plot.opts.series[2].label).toBe('Inside min temperature');
-        expect(plot.opts.series[3].label).toBe('Inside max temperature');
-        // Band between inside max (series 3, upper) and inside min (series 2, lower).
-        expect(plot.opts.bands[0]).toEqual({ series: [3, 2], fill: 'rgba(117,146,60,.18)' });
-        // Locale-aware date formatters are wired onto the x axis and its readout.
-        expect(plot.opts.axes[0].values).toBeTypeOf('function');
-        expect(plot.opts.series[0].value).toBeTypeOf('function');
-        // The default (hourly) view does not pin the ticks to whole days.
-        expect(plot.opts.axes[0].incrs).toBeUndefined();
+            expect(els.status.hidden).toBe(true);
+            expect(els.resolution.textContent).toContain('· hourly');
+            expect(els.zoomIn.disabled).toBe(false);
+            // The year of daily data reaches back before the first view, so there is more to zoom out to.
+            expect(els.zoomOut.disabled).toBe(false);
+        });
 
-        expect(els.status.hidden).toBe(true);
-        expect(els.resolution.textContent).toBe('Last month · hourly');
-        expect(els.zoomIn.disabled).toBe(false);
-        expect(els.zoomOut.disabled).toBe(false);
-        // Localised aria-labels come from the catalogue (en-GB by default).
-        expect(els.zoomIn.getAttribute('aria-label')).toBe('Zoom in — finer resolution, shorter range');
-        expect(els.zoomOut.getAttribute('aria-label')).toBe('Zoom out — coarser resolution, longer range');
-        // The metric toggle defaults to temperature (pressed) with humidity off.
-        expect(els.metricTemp.getAttribute('aria-pressed')).toBe('true');
-        expect(els.metricHumidity.getAttribute('aria-pressed')).toBe('false');
-        expect(els.metricTemp.getAttribute('aria-label')).toBe('Show temperature');
-        expect(els.metricHumidity.getAttribute('aria-label')).toBe('Show humidity');
-        // Hover tooltips (title) name the metric plainly and describe the zoom.
-        expect(els.metricTemp.getAttribute('title')).toBe('Temperature');
-        expect(els.metricHumidity.getAttribute('title')).toBe('Humidity');
-        expect(els.zoomIn.getAttribute('title')).toBe('Zoom in — finer resolution, shorter range');
-        expect(els.zoomOut.getAttribute('title')).toBe('Zoom out — coarser resolution, longer range');
+        it('widens the inside band to a day around each hour', async () => {
+            const { uPlot } = await started();
+
+            const [x, outside, insideMin, insideMax] = uPlot.instances[0].data;
+            expect(x).toHaveLength(HOURS_IN_BUNDLE);
+            expect(outside[0]).toBe(15);
+            // Twelve hours either side: the first hour reaches forward only.
+            expect(insideMin[0]).toBe(10);
+            expect(insideMax[0]).toBe(32);
+            expect(insideMin.at(-1)).toBe(10 + 35);
+            expect(insideMax.at(-1)).toBe(20 + 47);
+        });
+
+        it('localises the controls from the catalogue and the default locale is en-GB', async () => {
+            const { els } = await started();
+
+            expect(els.zoomIn.getAttribute('aria-label')).toBeTruthy();
+            expect(els.zoomIn.getAttribute('title')).toBe(els.zoomIn.getAttribute('aria-label'));
+            expect(els.zoomOut.getAttribute('aria-label')).toBeTruthy();
+            expect(els.metricTemp.getAttribute('aria-pressed')).toBe('true');
+            expect(els.metricHumidity.getAttribute('aria-pressed')).toBe('false');
+            expect(els.metricTemp.getAttribute('aria-label')).toBe('Show temperature');
+            expect(els.metricHumidity.getAttribute('aria-label')).toBe('Show humidity');
+            expect(els.metricTemp.getAttribute('title')).toBe('Temperature');
+            expect(els.metricHumidity.getAttribute('title')).toBe('Humidity');
+        });
+
+        it('uses the provided catalogue and settings', async () => {
+            const catalogue = {
+                locale: 'de-DE',
+                climateHistory: {
+                    loading: 'Wird geladen …',
+                    error: 'Fehler.',
+                    zoomInLabel: 'Vergrößern',
+                    zoomOutLabel: 'Verkleinern',
+                    series: { outside: 'Außentemperatur', insideMin: 'Innen (Min.)', insideMax: 'Innen (Max.)' },
+                    humiditySeries: { outside: 'Außenluftfeuchte', insideMin: 'Innen (Min.)', insideMax: 'Innen (Max.)' },
+                    metricToggle: { temperature: 'Temperatur anzeigen', humidity: 'Luftfeuchte anzeigen' },
+                    metricTitle: { temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit' },
+                    granularity: { raw: 'jede Messung', hourly: 'stündlich', daily: 'täglich', perSlice: 'je {size}' },
+                },
+            };
+
+            const { els, uPlot } = await started({ catalogue, settings: ZOOM_SETTINGS });
+
+            expect(els.resolution.textContent).toContain('· stündlich');
+            expect(els.zoomIn.getAttribute('aria-label')).toBe('Vergrößern');
+            expect(els.zoomIn.getAttribute('title')).toBe('Vergrößern');
+            expect(els.metricTemp.getAttribute('aria-label')).toBe('Temperatur anzeigen');
+            expect(uPlot.instances[0].opts.series[1].label).toBe('Außentemperatur');
+        });
+
+        it('shows the loading status while the first view is on its way', async () => {
+            const { els, chart } = build();
+
+            const starting = chart.start();
+
+            expect(els.status.textContent).not.toBe('');
+            expect(els.status.hidden).toBe(false);
+            await starting;
+            expect(els.status.hidden).toBe(true);
+        });
+
+        it('falls back to a fixed width when the container has no measured width', async () => {
+            const { uPlot } = await started();
+
+            expect(uPlot.instances[0].opts.width).toBe(640);
+        });
+
+        it('sizes the chart to the container width when it has one', async () => {
+            const { els, chart, uPlot } = build();
+            Object.defineProperty(els.chart, 'clientWidth', { value: 820, configurable: true });
+
+            await chart.start();
+
+            expect(uPlot.instances[0].opts.width).toBe(820);
+        });
+
+        it('shows an error and draws no chart when the bundle fails', async () => {
+            const { els, uPlot } = await started({ routes: { 'daily-12-month': DAILY } });
+
+            expect(uPlot.instances).toHaveLength(0);
+            expect(els.status.hidden).toBe(false);
+            expect(els.status.textContent).toBe('Couldn\'t load the climate history right now.');
+        });
+
+        it('shows an error when the bundle is empty', async () => {
+            const { els, uPlot } = await started({ routes: { 'hourly-1-month': [], 'daily-12-month': DAILY } });
+
+            expect(uPlot.instances).toHaveLength(0);
+            expect(els.status.textContent).toBe('Couldn\'t load the climate history right now.');
+        });
+
+        it('keeps the bundle view as the whole span when the daily year fails', async () => {
+            const { els, uPlot } = await started({ routes: { 'hourly-1-month': HOURLY } });
+
+            expect(uPlot.instances).toHaveLength(1);
+            expect(els.zoomOut.disabled).toBe(true);
+        });
+
+        it('keeps the bundle view as the whole span when the daily year is empty', async () => {
+            const { els } = await started({ routes: { 'hourly-1-month': HOURLY, 'daily-12-month': [] } });
+
+            expect(els.zoomOut.disabled).toBe(true);
+        });
     });
 
-    it('switches to the humidity metric on toggle — no re-fetch, new labels and % readout', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        const fetcher = resolvingFetcher();
-        await new ClimateHistoryChart(els, uPlot, fetcher).start();
+    describe('zooming', () => {
+        it('zooms in on the newest edge and asks for the data behind the window', async () => {
+            const { els, loader, uPlot } = await started();
+            const span = BUNDLE_END - BUNDLE_START;
 
-        const fetchesBefore = fetcher.routes.length;
-        els.metricHumidity.dispatchEvent(new Event('click'));
-        await flush();
+            els.zoomIn.dispatchEvent(new Event('click'));
+            await flush();
 
-        // A metric switch re-draws from the data already in hand — no new fetch.
-        expect(fetcher.routes.length).toBe(fetchesBefore);
-        expect(uPlot.instances).toHaveLength(2);
+            const expected = { min: BUNDLE_END - span / 2, max: BUNDLE_END };
+            expect(uPlot.instances[0].setScale).toHaveBeenLastCalledWith('x', expected);
+            expect(loader.request).toHaveBeenCalledTimes(1);
+            expect(loader.request.mock.calls[0][0]).toEqual(expected);
+        });
 
-        const plot = uPlot.instances.at(-1);
-        // Humidity columns: outside = outsideMaxHumidity (null → gap), then the
-        // inside min/max that form the band.
-        expect(plot.data).toEqual([
-            [Date.UTC(2026, 6, 19) / 1000, Date.UTC(2026, 6, 20) / 1000],
-            [73, null],
-            [41, 44],
-            [58, 60],
-        ]);
-        expect(plot.opts.series[1].label).toBe('Outside humidity');
-        expect(plot.opts.series[2].label).toBe('Inside min humidity');
-        expect(plot.opts.series[3].label).toBe('Inside max humidity');
-        // The y-axis and legend now read in percent.
-        expect(plot.opts.axes[1].values({}, [30, 60])).toEqual(['30%', '60%']);
-        expect(plot.opts.series[1].value({}, 73)).toBe('73%');
+        it('zooms out past the bundle into the daily year, then stops at its start', async () => {
+            const { els, loader, gestures } = await started();
+            const span = BUNDLE_END - BUNDLE_START;
 
-        // aria-pressed follows the active metric.
-        expect(els.metricTemp.getAttribute('aria-pressed')).toBe('false');
-        expect(els.metricHumidity.getAttribute('aria-pressed')).toBe('true');
-    });
-
-    it('ignores a click on the already-active metric', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
-
-        // Already on temperature: clicking it again is a no-op (no redraw).
-        els.metricTemp.dispatchEvent(new Event('click'));
-        await flush();
-        expect(uPlot.instances).toHaveLength(1);
-    });
-
-    it('switches metric without drawing when no data has loaded', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, rejectingFetcher()).start();
-
-        els.metricHumidity.dispatchEvent(new Event('click'));
-        await flush();
-
-        // The toggle still follows the click, but there is nothing to re-draw.
-        expect(els.metricHumidity.getAttribute('aria-pressed')).toBe('true');
-        expect(uPlot.instances).toHaveLength(0);
-    });
-
-    it('uses the provided catalogue for the series, resolution and status text', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        const catalogue = {
-            locale: 'de-DE',
-            climateHistory: {
-                title: 'Klimaverlauf',
-                loading: 'Wird geladen …',
-                error: 'Fehler.',
-                zoomInLabel: 'Vergrößern',
-                zoomOutLabel: 'Verkleinern',
-                series: { outside: 'Außentemperatur', insideMin: 'Innen (Min.)', insideMax: 'Innen (Max.)' },
-                humiditySeries: { outside: 'Außenluftfeuchte', insideMin: 'Innen (Min.)', insideMax: 'Innen (Max.)' },
-                metricToggle: { temperature: 'Temperatur anzeigen', humidity: 'Luftfeuchte anzeigen' },
-                metricTitle: { temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit' },
-                resolutions: { 'hourly-1-month': 'Letzter Monat · stündlich' },
-            },
-        };
-
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher(), catalogue).start();
-
-        expect(els.resolution.textContent).toBe('Letzter Monat · stündlich');
-        expect(els.zoomIn.getAttribute('aria-label')).toBe('Vergrößern');
-        expect(els.metricTemp.getAttribute('aria-label')).toBe('Temperatur anzeigen');
-        expect(els.metricHumidity.getAttribute('aria-label')).toBe('Luftfeuchte anzeigen');
-        // Tooltips localise with the catalogue too.
-        expect(els.metricTemp.getAttribute('title')).toBe('Temperatur');
-        expect(els.metricHumidity.getAttribute('title')).toBe('Luftfeuchtigkeit');
-        expect(els.zoomIn.getAttribute('title')).toBe('Vergrößern');
-        expect(uPlot.instances[0].opts.series[1].label).toBe('Außentemperatur');
-        expect(uPlot.instances[0].opts.series[3].label).toBe('Innen (Max.)');
-    });
-
-    it('pins the x-axis to whole-day ticks on the daily resolutions', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
-
-        // Step from hourly-1-month (index 1) to daily-1-month (index 2).
-        els.zoomOut.dispatchEvent(new Event('click'));
-        await flush();
-
-        expect(els.resolution.textContent).toBe('Last month · daily');
-        expect(uPlot.instances.at(-1).opts.axes[0].incrs[0]).toBe(86400);
-    });
-
-    it('falls back to a fixed width when the container has no measured width', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
-
-        expect(uPlot.instances[0].opts.width).toBe(640);
-    });
-
-    it('sizes the chart to the container width when it has one', async () => {
-        const els = makeEls();
-        Object.defineProperty(els.chart, 'clientWidth', { value: 820, configurable: true });
-        const uPlot = fakeUplot();
-
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
-
-        expect(uPlot.instances[0].opts.width).toBe(820);
-    });
-
-    it('shows an error and draws no chart when the fetch fails', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-
-        await new ClimateHistoryChart(els, uPlot, rejectingFetcher()).start();
-
-        expect(uPlot.instances).toHaveLength(0);
-        expect(els.status.hidden).toBe(false);
-        expect(els.status.textContent).toBe('Couldn\'t load the climate history right now.');
-    });
-
-    it('zooms in and out along the ladder, disabling the buttons at the ends', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        const fetcher = resolvingFetcher();
-        await new ClimateHistoryChart(els, uPlot, fetcher).start();
-
-        // Zoom all the way in.
-        els.zoomIn.dispatchEvent(new Event('click'));
-        await flush();
-        expect(fetcher.routes.at(-1)).toBe('hourly-day');
-        expect(els.zoomIn.disabled).toBe(true);
-        expect(els.resolution.textContent).toBe('Last day · hourly');
-
-        // Already at the finest resolution: another click is a no-op (no new fetch).
-        const beforeCount = fetcher.routes.length;
-        els.zoomIn.dispatchEvent(new Event('click'));
-        await flush();
-        expect(fetcher.routes.length).toBe(beforeCount);
-
-        // Zoom all the way out.
-        for (let i = 0; i < 5; i++) {
             els.zoomOut.dispatchEvent(new Event('click'));
             await flush();
-        }
-        expect(fetcher.routes.at(-1)).toBe('daily-12-month');
-        expect(els.zoomOut.disabled).toBe(true);
 
-        // Already at the longest window: a further zoom-out is a no-op.
-        const outCount = fetcher.routes.length;
-        els.zoomOut.dispatchEvent(new Event('click'));
-        await flush();
-        expect(fetcher.routes.length).toBe(outCount);
+            expect(loader.request.mock.calls[0][0]).toEqual({ min: BUNDLE_END - 2 * span, max: BUNDLE_END });
+            expect(els.zoomOut.disabled).toBe(false);
+
+            gestures.handlers.zoomAround(BUNDLE_END, 100);
+            await flush();
+
+            expect(loader.request.mock.calls.at(-1)[0]).toEqual({ min: OVERVIEW_START, max: BUNDLE_END });
+            expect(els.zoomOut.disabled).toBe(true);
+        });
+
+        it('disables zoom in at the shortest window', async () => {
+            const { els, gestures } = await started();
+
+            gestures.handlers.zoomTo(BUNDLE_START + HOUR, BUNDLE_START + 2 * HOUR);
+
+            expect(els.zoomIn.disabled).toBe(true);
+        });
+
+        it('zooms to a dragged range', async () => {
+            const { gestures, loader } = await started();
+            const from = BUNDLE_START + 5 * HOUR;
+            const to = BUNDLE_START + 25 * HOUR;
+
+            gestures.handlers.zoomTo(from, to);
+
+            expect(loader.request.mock.calls[0][0]).toEqual({ min: from, max: to });
+        });
+
+        it('zooms around a point', async () => {
+            const { gestures, loader } = await started();
+            const anchor = BUNDLE_START + 24 * HOUR;
+
+            gestures.handlers.zoomAround(anchor, 0.5);
+            await flush();
+
+            const window = loader.request.mock.calls[0][0];
+            expect(window.max - window.min).toBeCloseTo((BUNDLE_END - BUNDLE_START) / 2);
+        });
+
+        it('pans', async () => {
+            const { gestures, loader } = await started();
+
+            gestures.handlers.zoomTo(BUNDLE_START + 5 * HOUR, BUNDLE_START + 25 * HOUR);
+            gestures.handlers.pan(2 * HOUR);
+            await flush();
+
+            expect(loader.request.mock.calls.at(-1)[0]).toEqual({ min: BUNDLE_START + 7 * HOUR, max: BUNDLE_START + 27 * HOUR });
+        });
+
+        it('resets to the first view', async () => {
+            const { gestures, loader } = await started();
+
+            gestures.handlers.zoomTo(BUNDLE_START + 5 * HOUR, BUNDLE_START + 25 * HOUR);
+            gestures.handlers.reset();
+
+            expect(loader.request.mock.calls.at(-1)[0]).toEqual({ min: BUNDLE_START, max: BUNDLE_END });
+        });
+
+        it('ignores gestures and buttons before there is any data', async () => {
+            const { els, chart, gestures, loader } = build();
+            const starting = chart.start();
+
+            els.zoomIn.dispatchEvent(new Event('click'));
+            gestures.handlers.zoomTo(1, 2);
+            gestures.handlers.zoomAround(1, 2);
+            gestures.handlers.pan(1);
+            gestures.handlers.reset();
+            await starting;
+            await flush();
+
+            expect(loader.request).not.toHaveBeenCalled();
+        });
+
+        it('ignores gestures when nothing ever loaded', async () => {
+            const { gestures, loader } = await started({ routes: {} });
+
+            gestures.handlers.zoomTo(1, 2);
+            gestures.handlers.reset();
+
+            expect(loader.request).not.toHaveBeenCalled();
+        });
     });
 
-    it('rebuilds the chart (destroying the old one) on a data-theme change', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
+    describe('range responses', () => {
+        it('redraws from a daily range with no extra band and day ticks', async () => {
+            const { els, uPlot, loader, gestures } = await started();
+            gestures.handlers.zoomTo(BUNDLE_START, BUNDLE_START + 30 * HOUR);
 
-        const first = uPlot.instances[0];
-        themeObserverCb();
+            const onLoaded = loader.request.mock.calls[0][1];
+            onLoaded({
+                sliceSeconds: DAY,
+                points: [
+                    { t: BUNDLE_START, insideMinTemp: 5, insideMaxTemp: 9, outsideMaxTemp: 7 },
+                    { t: BUNDLE_START + DAY, insideMinTemp: 6, insideMaxTemp: 10, outsideMaxTemp: null },
+                ],
+            });
 
-        expect(first.destroy).toHaveBeenCalledTimes(1);
-        expect(uPlot.instances).toHaveLength(2);
+            const plot = uPlot.instances.at(-1);
+            expect(plot.data).toEqual([[BUNDLE_START, BUNDLE_START + DAY], [7, null], [5, 6], [9, 10]]);
+            expect(plot.opts.axes[0].incrs[0]).toBe(DAY);
+            expect(els.resolution.textContent).toContain('· daily');
+        });
+
+        it('describes raw readings', async () => {
+            const { els, loader, gestures } = await started();
+            gestures.handlers.zoomTo(BUNDLE_START, BUNDLE_START + 30 * HOUR);
+
+            loader.request.mock.calls[0][1]({ sliceSeconds: 0, points: [{ t: BUNDLE_START, insideMinTemp: 5, insideMaxTemp: 9, outsideMaxTemp: 7 }] });
+
+            expect(els.resolution.textContent).toContain('· every reading');
+        });
+
+        it('leaves the view as it is when the request fails', async () => {
+            const { els, uPlot, loader, gestures } = await started();
+            gestures.handlers.zoomTo(BUNDLE_START, BUNDLE_START + 30 * HOUR);
+            const label = els.resolution.textContent;
+
+            loader.request.mock.calls[0][2]();
+
+            expect(uPlot.instances).toHaveLength(1);
+            expect(els.resolution.textContent).toBe(label);
+        });
     });
 
-    it('rebuilds on an OS colour-scheme change when matchMedia is available', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
+    describe('metric toggle', () => {
+        it('switches to humidity without asking for anything again', async () => {
+            const { els, uPlot, fetcher, loader } = await started();
+            const fetched = fetcher.asked.length;
 
-        expect(mediaChangeCb).toBeTypeOf('function');
-        mediaChangeCb();
+            els.metricHumidity.dispatchEvent(new Event('click'));
 
-        expect(uPlot.instances).toHaveLength(2);
+            expect(fetcher.asked).toHaveLength(fetched);
+            expect(loader.request).not.toHaveBeenCalled();
+            expect(uPlot.instances).toHaveLength(2);
+            const plot = uPlot.instances.at(-1);
+            expect(plot.data[1][0]).toBeNull();
+            expect(plot.data[1][1]).toBe(70);
+            expect(plot.opts.series[1].label).toBe('Outside humidity');
+            expect(plot.opts.axes[1].values({}, [30, 60])).toEqual(['30%', '60%']);
+            expect(plot.opts.series[1].value({}, 73)).toBe('73%');
+            expect(els.metricTemp.getAttribute('aria-pressed')).toBe('false');
+            expect(els.metricHumidity.getAttribute('aria-pressed')).toBe('true');
+        });
+
+        it('switches back to temperature', async () => {
+            const { els, uPlot } = await started();
+
+            els.metricHumidity.dispatchEvent(new Event('click'));
+            els.metricTemp.dispatchEvent(new Event('click'));
+
+            expect(uPlot.instances.at(-1).opts.series[1].label).toBe('Outside temperature');
+        });
+
+        it('ignores a click on the active metric', async () => {
+            const { els, uPlot } = await started();
+
+            els.metricTemp.dispatchEvent(new Event('click'));
+
+            expect(uPlot.instances).toHaveLength(1);
+        });
+
+        it('follows the click without drawing when no data has loaded', async () => {
+            const { els, uPlot } = await started({ routes: {} });
+
+            els.metricHumidity.dispatchEvent(new Event('click'));
+
+            expect(els.metricHumidity.getAttribute('aria-pressed')).toBe('true');
+            expect(uPlot.instances).toHaveLength(0);
+        });
     });
 
-    it('still works when matchMedia is unavailable', async () => {
-        delete window.matchMedia;
-        const els = makeEls();
-        const uPlot = fakeUplot();
+    describe('theme and size', () => {
+        it('rebuilds the chart on a data-theme change', async () => {
+            const { uPlot } = await started();
+            const first = uPlot.instances[0];
 
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
+            themeObserverCb();
 
-        // No throw; the data-theme observer still drives rebuilds.
-        themeObserverCb();
-        expect(uPlot.instances).toHaveLength(2);
-    });
+            expect(first.destroy).toHaveBeenCalledTimes(1);
+            expect(uPlot.instances).toHaveLength(2);
+        });
 
-    it('ignores a theme change before any chart has been drawn', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, rejectingFetcher()).start();
+        it('rebuilds on an OS colour-scheme change', async () => {
+            const { uPlot } = await started();
 
-        themeObserverCb();
+            mediaChangeCb();
 
-        expect(uPlot.instances).toHaveLength(0);
-    });
+            expect(uPlot.instances).toHaveLength(2);
+        });
 
-    it('resizes the chart on a window resize', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, resolvingFetcher()).start();
+        it('still works when matchMedia is unavailable', async () => {
+            delete window.matchMedia;
+            const { uPlot } = await started();
 
-        window.dispatchEvent(new Event('resize'));
+            themeObserverCb();
 
-        expect(uPlot.instances[0].setSize).toHaveBeenCalledWith({ width: 640, height: 380 });
-    });
+            expect(uPlot.instances).toHaveLength(2);
+        });
 
-    it('ignores a resize before any chart has been drawn', async () => {
-        const els = makeEls();
-        const uPlot = fakeUplot();
-        await new ClimateHistoryChart(els, uPlot, rejectingFetcher()).start();
+        it('ignores a theme change before any chart has been drawn', async () => {
+            const { uPlot } = await started({ routes: {} });
 
-        expect(() => window.dispatchEvent(new Event('resize'))).not.toThrow();
+            themeObserverCb();
+
+            expect(uPlot.instances).toHaveLength(0);
+        });
+
+        it('resizes the chart on a window resize', async () => {
+            const { uPlot } = await started();
+
+            window.dispatchEvent(new Event('resize'));
+
+            expect(uPlot.instances[0].setSize).toHaveBeenCalledWith({ width: 640, height: 520 });
+        });
+
+        it('ignores a resize before any chart has been drawn', async () => {
+            await started({ routes: {} });
+
+            expect(() => window.dispatchEvent(new Event('resize'))).not.toThrow();
+        });
     });
 });

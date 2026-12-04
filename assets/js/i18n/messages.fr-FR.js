@@ -265,8 +265,8 @@ export default {
         title: 'Historique du climat',
         loading: 'Chargement de l’historique du climat…',
         error: 'Impossible de charger l’historique du climat pour le moment.',
-        zoomInLabel: 'Zoom avant – résolution plus fine, période plus courte',
-        zoomOutLabel: 'Zoom arrière – résolution plus grossière, période plus longue',
+        zoomInLabel: 'Zoom avant vers maintenant',
+        zoomOutLabel: 'Zoom arrière',
         series: {
             outside: 'Température extérieure',
             insideMin: 'Température intérieure (min.)',
@@ -284,6 +284,12 @@ export default {
         metricTitle: {
             temperature: 'Température',
             humidity: 'Humidité',
+        },
+        granularity: {
+            raw: 'chaque mesure',
+            hourly: 'horaire',
+            daily: 'quotidien',
+            perSlice: 'par {size}',
         },
         resolutions: {
             'hourly-day': 'Dernier jour · horaire',

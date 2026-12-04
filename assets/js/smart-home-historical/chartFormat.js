@@ -5,6 +5,9 @@
 // exercised under jsdom, so any logic buried in an inline uPlot callback would go
 // uncovered.
 
+// The legend readout shows temperatures to this many decimal places.
+const TEMP_READOUT_DECIMALS = 2;
+
 /**
  * A temperature in whole-degree Celsius display form, or an em dash when absent.
  *
@@ -34,7 +37,7 @@ export function tempAxisValues(_self, splits) {
  * @return {String}
  */
 export function tempSeriesValue(_self, value) {
-    return degrees(value);
+    return typeof value === 'number' ? `${value.toFixed(TEMP_READOUT_DECIMALS)}°C` : degrees(value);
 }
 
 /**

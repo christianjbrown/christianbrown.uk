@@ -260,8 +260,8 @@ export default {
         title: '气候历史',
         loading: '正在加载气候历史…',
         error: '暂时无法加载气候历史。',
-        zoomInLabel: '放大 — 更精细的分辨率、更短的时间范围',
-        zoomOutLabel: '缩小 — 更粗的分辨率、更长的时间范围',
+        zoomInLabel: '向现在放大',
+        zoomOutLabel: '缩小',
         series: {
             outside: '室外温度',
             insideMin: '室内最低温度',
@@ -279,6 +279,12 @@ export default {
         metricTitle: {
             temperature: '温度',
             humidity: '湿度',
+        },
+        granularity: {
+            raw: '每次读数',
+            hourly: '每小时',
+            daily: '每天',
+            perSlice: '每{size}',
         },
         resolutions: {
             'hourly-day': '最近一天 · 每小时',

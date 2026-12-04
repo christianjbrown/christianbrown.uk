@@ -344,8 +344,8 @@ export default {
         title: 'Climate history',
         loading: 'Loading climate history…',
         error: "Couldn't load the climate history right now.",
-        zoomInLabel: 'Zoom in — finer resolution, shorter range',
-        zoomOutLabel: 'Zoom out — coarser resolution, longer range',
+        zoomInLabel: 'Zoom in towards now',
+        zoomOutLabel: 'Zoom out',
         series: {
             outside: 'Outside temperature',
             insideMin: 'Inside min temperature',
@@ -363,6 +363,12 @@ export default {
         metricTitle: {
             temperature: 'Temperature',
             humidity: 'Humidity',
+        },
+        granularity: {
+            raw: 'every reading',
+            hourly: 'hourly',
+            daily: 'daily',
+            perSlice: 'per {size}',
         },
         resolutions: {
             'hourly-day': 'Last day · hourly',

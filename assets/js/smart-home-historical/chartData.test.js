@@ -3,6 +3,10 @@ import { bucketToTimestamp, bucketsToSeries } from './chartData.js';
 
 describe('chartData', () => {
     describe('bucketToTimestamp', () => {
+        it('uses the t of a range point as it is', () => {
+            expect(bucketToTimestamp({ t: 1_700_000_000 })).toBe(1_700_000_000);
+        });
+
         it('anchors a daily bucket at 00:00 UTC', () => {
             expect(bucketToTimestamp({ date: '2026-07-20' })).toBe(Date.UTC(2026, 6, 20, 0) / 1000);
         });

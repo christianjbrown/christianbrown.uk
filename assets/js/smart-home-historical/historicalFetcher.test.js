@@ -17,8 +17,8 @@ vi.mock('../DataFetcher.js', () => ({
     },
 }));
 
-import createHistoricalFetcher from './historicalFetcher.js';
-import { HISTORICAL_CONTRACT } from './contract.js';
+import createHistoricalFetcher, { createRangeFetcher } from './historicalFetcher.js';
+import { HISTORICAL_CONTRACT, RANGE_CONTRACT } from './contract.js';
 
 const HISTORY_URL = 'https://api.test/get-smart-home/history';
 const BUCKET = {
@@ -69,5 +69,15 @@ describe('createHistoricalFetcher', () => {
         await expect(fetcherFor('hourly-1-month').fetch()).resolves.toEqual([BUCKET]);
 
         expect(bundle.fetch).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('createRangeFetcher', () => {
+    it('reads a window from the range route, validated against the range contract', async () => {
+        const fetchRange = createRangeFetcher(HISTORY_URL);
+
+        await expect(fetchRange(1000, 2000)).resolves.toEqual([{ date: '2026-01-01' }]);
+
+        expect(dataFetcherCtor).toHaveBeenCalledWith(HISTORY_URL + '/range/1000/2000', RANGE_CONTRACT);
     });
 });
