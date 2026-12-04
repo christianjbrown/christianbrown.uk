@@ -2,7 +2,7 @@
 
 // Static + fixture server for the real-device (Percy on Automate) build.
 //
-// Serves the fixture-built `_site` AND the three live-data endpoints the page
+// Serves the fixture-built `_site` AND the live smart home feed the page
 // fetches (see _config_percy.yml, which points them here over the BrowserStack
 // Local tunnel). Real devices hit `http://bs-local.com:9000/...`, which the
 // tunnel routes to this server on the CI runner — so every device sees the same
@@ -31,15 +31,15 @@ const envelope = (data, generatedSecondsAgo = 300) => JSON.stringify({
     version: '1.0.0',
 });
 
-const CLIMATE = envelope([
+const INDOOR = [
     { name: 'Hygrometer', roomName: 'Bedroom', temperatureValue: 26.5, temperatureTimestamp: ago(3600), temperatureStale: false, humidityValue: 51, humidityTimestamp: ago(3600), humidityStale: false },
     { name: 'Button', roomName: 'Study', temperatureValue: 26.6, temperatureTimestamp: ago(540), temperatureStale: false },
     { name: 'Motion sensor', roomName: 'Hallway', temperatureValue: 25.7, temperatureTimestamp: ago(600), temperatureStale: false },
     { name: 'Door sensor', roomName: 'Hallway', temperatureValue: 23.7, temperatureTimestamp: ago(900), temperatureStale: false },
     { name: 'Motion sensor', roomName: 'Living room', temperatureValue: 26.1, temperatureTimestamp: ago(3600), temperatureStale: false, humidityValue: 48, humidityTimestamp: ago(3600), humidityStale: false },
-], 3600);
+];
 
-const WEATHER = envelope({
+const WEATHER = {
     valid_from: NOW_UNIX,
     valid_to: NOW_UNIX + 3600,
     type_name: 'CLOUDY',
@@ -55,11 +55,19 @@ const WEATHER = envelope({
     pressure: 1013,
     uv_index: 4,
     visibility: 20000,
-});
+};
 
-// The historical chart is masked in the snapshot, so its content is irrelevant —
-// an empty-but-valid envelope keeps the fetch from erroring.
+// The historical chart is masked in the snapshot, so its content is irrelevant:
+// the bundle carries an empty history, and any other window gets an empty list.
+const SMART_HOME = envelope({
+    indoor: INDOOR,
+    weather: WEATHER,
+    weatherRecordedAt: ago(600),
+    historyRoute: 'hourly-1-month',
+    history: [],
+}, 3600);
 const HISTORICAL = envelope([]);
+const SMART_HOME_PATH = '/api/smart-home';
 
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -80,9 +88,8 @@ const MIME = {
 };
 
 function apiBody(pathname) {
-    if (pathname === '/api/climate') return CLIMATE;
-    if (pathname === '/api/weather') return WEATHER;
-    if (pathname.startsWith('/api/historical')) return HISTORICAL;
+    if (pathname === SMART_HOME_PATH) return SMART_HOME;
+    if (pathname.startsWith(`${SMART_HOME_PATH}/history/`)) return HISTORICAL;
     return null;
 }
 

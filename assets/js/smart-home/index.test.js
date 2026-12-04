@@ -10,8 +10,11 @@ import {
 import EN_GB from '../i18n/messages.en-GB.js';
 import TableFactory from './TableFactory.js';
 import SystemClock from '../Clock.js';
+import SectionFetcher from '../SectionFetcher.js';
+import SharedFetcher from '../SharedFetcher.js';
 
-const { factoryCtor, ctor, runAll, setupSchedule, chartCtor, chartStart } = vi.hoisted(() => ({
+const { factoryCtor, ctor, runAll, setupSchedule, chartCtor, chartStart, createHistoricalFetcher } = vi.hoisted(() => ({
+    createHistoricalFetcher: vi.fn(() => 'route-fetcher-factory'),
     factoryCtor: vi.fn(),
     ctor: vi.fn(),
     runAll: vi.fn(() => Promise.resolve()),
@@ -50,7 +53,7 @@ vi.mock('../smart-home-historical/ClimateHistoryChart.js', () => ({
     },
 }));
 
-import createHistoricalFetcher from '../smart-home-historical/historicalFetcher.js';
+vi.mock('../smart-home-historical/historicalFetcher.js', () => ({ default: createHistoricalFetcher }));
 
 describe('smart-home/index.js', () => {
     beforeAll(async () => {
@@ -72,7 +75,7 @@ describe('smart-home/index.js', () => {
             <button id="chart-zoom-out"></button>
             <div id="historical-chart"></div>
             <p id="chart-status"></p>
-            <script type="application/json" id="api-config">{"smartThingsClimate":{"urlProd":"https://cdn.example.com/climate","urlDev":"http://127.0.0.1:8080","useLocal":false},"metOfficeWeather":{"urlProd":"https://cdn.example.com/weather","urlDev":"http://127.0.0.1:8081","useLocal":false}}</script>`;
+            <script type="application/json" id="api-config">{"smartHome":{"urlProd":"https://cdn.example.com/smart-home","urlDev":"http://127.0.0.1:8080","useLocal":false}}</script>`;
 
         window.dispatchEvent(new Event('load'));
         // The handler resolves the catalogue with a dynamic import now, so let
@@ -98,25 +101,28 @@ describe('smart-home/index.js', () => {
             EN_GB,
         );
         // The factory is handed the page's document, a clock, the table factory
-        // and the two API URLs (the production CDN ones by default).
-        const [factoryDocument, clock, tableFactory, climateUrl, weatherUrl] = factoryCtor.mock.calls[0];
+        // and a fetcher for each table's part of the one shared response.
+        const [factoryDocument, clock, tableFactory, climateFetcher, weatherFetcher] = factoryCtor.mock.calls[0];
         expect(factoryDocument).toBe(document);
         expect(clock).toBeInstanceOf(SystemClock);
         expect(tableFactory).toBeInstanceOf(TableFactory);
-        expect(climateUrl).toBe('https://cdn.example.com/climate');
-        expect(weatherUrl).toBe('https://cdn.example.com/weather');
+        expect(climateFetcher).toBeInstanceOf(SectionFetcher);
+        expect(weatherFetcher).toBeInstanceOf(SectionFetcher);
         expect(runAll).toHaveBeenCalledTimes(1);
         expect(setupSchedule).toHaveBeenCalledTimes(1);
 
         // The historical chart is constructed with the queried chart elements,
-        // the (stubbed) uPlot ctor, the historical fetcher factory and the same catalogue,
-        // then started.
+        // the (stubbed) uPlot ctor, a fetcher factory over the same shared response
+        // and the history URL, and the same catalogue, then started.
         expect(chartCtor).toHaveBeenCalledTimes(1);
         const [chartEls, , createFetcher, chartCatalogue] = chartCtor.mock.calls[0];
         expect(chartEls.chart).toBe(document.getElementById('historical-chart'));
         expect(chartEls.metricTemp).toBe(document.getElementById('chart-metric-temp'));
         expect(chartEls.metricHumidity).toBe(document.getElementById('chart-metric-humidity'));
-        expect(createFetcher).toBe(createHistoricalFetcher);
+        expect(createFetcher).toBe('route-fetcher-factory');
+        const [bundleFetcher, historyUrl] = createHistoricalFetcher.mock.calls[0];
+        expect(bundleFetcher).toBeInstanceOf(SharedFetcher);
+        expect(historyUrl).toBe('https://cdn.example.com/smart-home/history');
         expect(chartCatalogue).toBe(EN_GB);
         expect(chartStart).toHaveBeenCalledTimes(1);
     });

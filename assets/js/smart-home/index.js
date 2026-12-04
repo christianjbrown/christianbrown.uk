@@ -4,7 +4,12 @@ import uPlot from '../vendor/uPlot.esm.js';
 import SmartHomePageFactory from './SmartHomePageFactory.js';
 import TableFactory from './TableFactory.js';
 import SystemClock from '../Clock.js';
-import { smartThingsClimateUrl, metOfficeWeatherUrl } from '../apiConfig.js';
+import { smartHomeUrl } from '../apiConfig.js';
+import DataFetcher from '../DataFetcher.js';
+import SharedFetcher from '../SharedFetcher.js';
+import SectionFetcher from '../SectionFetcher.js';
+import { CLIMATE_CONTRACT } from './SmartHomeTemperatureTable.js';
+import { MET_WEATHER_CONTRACT } from './MetWeatherTable.js';
 import ClimateHistoryChart from '../smart-home-historical/ClimateHistoryChart.js';
 import createHistoricalFetcher from '../smart-home-historical/historicalFetcher.js';
 import Cookie from '../Cookie.js';
@@ -45,14 +50,19 @@ window.addEventListener('load',
         setAttr('.how-it-works', 'alt', catalogue.page.howItWorksAlt);
 
         const clock = new SystemClock();
-        const smartHomePageFactory = new SmartHomePageFactory(document, clock, new TableFactory(document, clock, console), smartThingsClimateUrl(), metOfficeWeatherUrl());
+        // One request feeds the indoor table, the weather table and the chart's
+        // first view: each reads its own part of the shared response.
+        const bundleFetcher = new SharedFetcher(new DataFetcher(smartHomeUrl()));
+        const climateFetcher = new SectionFetcher(bundleFetcher, 'indoor', CLIMATE_CONTRACT);
+        const weatherFetcher = new SectionFetcher(bundleFetcher, 'weather', MET_WEATHER_CONTRACT, 'weatherRecordedAt');
+        const smartHomePageFactory = new SmartHomePageFactory(document, clock, new TableFactory(document, clock, console), climateFetcher, weatherFetcher);
         const smartHomePage = smartHomePageFactory.create(STATUS_LINE_SELECTOR, ROOMS_SECTION_SELECTOR, HOME_TEMP_TABLE_SELECTOR, HOME_TEMP_TABLE_UPDATE_TIME_SELECTOR, WEATHER_TABLE_SELECTOR, WEATHER_TABLE_UPDATE_TIME_SELECTOR, catalogue);
 
         void smartHomePage.runAll();
         smartHomePage.setupSchedule();
 
-        // The "📜 Historical" section: an independent climate-history chart that
-        // fetches its own data and shares the page's resolved catalogue.
+        // The "📜 Historical" section: the climate-history chart, whose first view
+        // comes from the shared response and whose other views it fetches itself.
         const chartEls = {
             chart: document.querySelector(CHART_SELECTOR),
             status: document.querySelector(STATUS_SELECTOR),
@@ -63,6 +73,6 @@ window.addEventListener('load',
             metricHumidity: document.querySelector(METRIC_HUMIDITY_SELECTOR),
         };
 
-        void new ClimateHistoryChart(chartEls, uPlot, createHistoricalFetcher, catalogue).start();
+        void new ClimateHistoryChart(chartEls, uPlot, createHistoricalFetcher(bundleFetcher, smartHomeUrl() + '/history'), catalogue).start();
     }
 );

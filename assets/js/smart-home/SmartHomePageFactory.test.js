@@ -2,12 +2,12 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import SmartHomePageFactory from './SmartHomePageFactory.js';
 import SmartHomePage from './SmartHomePage.js';
-import SmartHomeTemperatureTable, { CLIMATE_CONTRACT } from './SmartHomeTemperatureTable.js';
-import MetWeatherTable, { MET_WEATHER_CONTRACT } from './MetWeatherTable.js';
+import SmartHomeTemperatureTable from './SmartHomeTemperatureTable.js';
+import MetWeatherTable from './MetWeatherTable.js';
 import EN_GB from '../i18n/messages.en-GB.js';
 
-const CLIMATE_URL = 'https://cdn.example.com/climate';
-const WEATHER_URL = 'https://cdn.example.com/weather';
+const CLIMATE_FETCHER = { fetch: () => Promise.resolve([]), getGeneratedAtUnix: () => null };
+const WEATHER_FETCHER = { fetch: () => Promise.resolve({}), getGeneratedAtUnix: () => null };
 const SELECTORS = ['#status', '#rooms', '#home', '#home-u', '#weather', '#weather-u'];
 const clock = { now: () => Date.parse('2023-11-20T12:00:00Z') };
 
@@ -23,7 +23,7 @@ beforeEach(() => {
         <table id="weather"></table>
         <span id="weather-u"></span>`;
     tableFactory = { create: vi.fn(() => ({ update: () => Promise.resolve(), getLastData: () => null })) };
-    factory = new SmartHomePageFactory(document, clock, tableFactory, CLIMATE_URL, WEATHER_URL);
+    factory = new SmartHomePageFactory(document, clock, tableFactory, CLIMATE_FETCHER, WEATHER_FETCHER);
 });
 
 describe('SmartHomePageFactory', () => {
@@ -37,28 +37,26 @@ describe('SmartHomePageFactory', () => {
         expect(() => factory.create(...SELECTORS, EN_GB)).toThrow(`Found no DOM element matching selector "${selector}"`);
     });
 
-    it('gives the climate table its element, URL and contract', () => {
+    it('gives the climate table its elements and fetcher', () => {
         factory.create(...SELECTORS, EN_GB);
 
         expect(tableFactory.create).toHaveBeenCalledWith(
             SmartHomeTemperatureTable,
             document.querySelector('#home'),
             document.querySelector('#home-u'),
-            CLIMATE_URL,
-            CLIMATE_CONTRACT,
+            CLIMATE_FETCHER,
             EN_GB,
         );
     });
 
-    it('gives the weather table its element, URL and contract', () => {
+    it('gives the weather table its elements and fetcher', () => {
         factory.create(...SELECTORS, EN_GB);
 
         expect(tableFactory.create).toHaveBeenCalledWith(
             MetWeatherTable,
             document.querySelector('#weather'),
             document.querySelector('#weather-u'),
-            WEATHER_URL,
-            MET_WEATHER_CONTRACT,
+            WEATHER_FETCHER,
             EN_GB,
         );
     });

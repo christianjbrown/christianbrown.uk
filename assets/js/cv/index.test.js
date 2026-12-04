@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-const { ctor, updateMock, fetcherCtor } = vi.hoisted(() => ({
+const { ctor, updateMock, fetcherCtor, sectionCtor } = vi.hoisted(() => ({
     ctor: vi.fn(),
     fetcherCtor: vi.fn(),
+    sectionCtor: vi.fn(),
     updateMock: vi.fn(() => Promise.resolve()),
 }));
 
@@ -25,24 +26,31 @@ vi.mock('../DataFetcher.js', () => ({
     },
 }));
 
+vi.mock('../SectionFetcher.js', () => ({
+    default: class {
+        constructor(...args) {
+            sectionCtor(...args);
+        }
+    },
+}));
+
 import { HOME_TEMPERATURE_CONTRACT } from './homeTemperatureContract.js';
 import { initHomeTemperatureLink, localiseHeadings, localiseHomepage, localiseDateRanges, localiseLocations } from './index.js';
 import DE_DE from '../i18n/messages.de-DE.js';
 import Cookie from '../Cookie.js';
 
-const SMART_THINGS_PROD_URL = 'https://cdn.christianbrown.uk/get-smartthings-climate';
-const SMART_THINGS_DEV_URL = 'http://127.0.0.1:8080';
+const SMART_HOME_PROD_URL = 'https://cdn.christianbrown.uk/get-smart-home';
+const SMART_HOME_DEV_URL = 'http://127.0.0.1:8080';
 
 // Stand in for the inert JSON config block the Jekyll layout renders into the
 // page (see apiConfig.js).
-function injectApiConfig({ smartThingsUseLocal = false } = {}) {
+function injectApiConfig({ useLocal = false } = {}) {
     document.getElementById('api-config')?.remove();
     const el = document.createElement('script');
     el.type = 'application/json';
     el.id = 'api-config';
     el.textContent = JSON.stringify({
-        smartThingsClimate: { urlProd: SMART_THINGS_PROD_URL, urlDev: SMART_THINGS_DEV_URL, useLocal: smartThingsUseLocal },
-        metOfficeWeather: { urlProd: 'https://cdn.christianbrown.uk/get-met-office-weather', urlDev: 'http://127.0.0.1:8081', useLocal: false },
+        smartHome: { urlProd: SMART_HOME_PROD_URL, urlDev: SMART_HOME_DEV_URL, useLocal },
     });
     document.body.appendChild(el);
 }
@@ -50,6 +58,7 @@ function injectApiConfig({ smartThingsUseLocal = false } = {}) {
 beforeEach(() => {
     ctor.mockClear();
     fetcherCtor.mockClear();
+    sectionCtor.mockClear();
     updateMock.mockClear();
     document.body.innerHTML = '';
 });
@@ -63,17 +72,18 @@ describe('cv/index.js', () => {
 
         expect(ctor).toHaveBeenCalledTimes(1);
         expect(ctor.mock.calls[0][0].id).toBe('cv-home-temp');
-        expect(fetcherCtor).toHaveBeenCalledWith(SMART_THINGS_PROD_URL, HOME_TEMPERATURE_CONTRACT);
+        expect(fetcherCtor).toHaveBeenCalledWith(SMART_HOME_PROD_URL);
+        expect(sectionCtor).toHaveBeenCalledWith(expect.anything(), 'indoor', HOME_TEMPERATURE_CONTRACT);
         expect(updateMock).toHaveBeenCalledTimes(1);
     });
 
-    it('uses the dev url when the smart-things use-local flag is set', () => {
+    it('uses the dev url when the use-local flag is set', () => {
         document.body.innerHTML = '<a id="cv-home-temp" hidden></a>';
-        injectApiConfig({ smartThingsUseLocal: true });
+        injectApiConfig({ useLocal: true });
 
         initHomeTemperatureLink();
 
-        expect(fetcherCtor).toHaveBeenCalledWith(SMART_THINGS_DEV_URL, HOME_TEMPERATURE_CONTRACT);
+        expect(fetcherCtor).toHaveBeenCalledWith(SMART_HOME_DEV_URL);
     });
 
     it('does nothing when the element is absent', () => {

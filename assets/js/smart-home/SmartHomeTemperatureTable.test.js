@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import SmartHomeTemperatureTable, { CLIMATE_CONTRACT } from './SmartHomeTemperatureTable.js';
 import TableFactory from './TableFactory.js';
+import DataFetcher from '../DataFetcher.js';
 import EN_GB from '../i18n/messages.en-GB.js';
 
 const NOW = Date.parse('2023-11-20T12:00:00Z');
@@ -11,7 +12,7 @@ function make(catalogue = EN_GB) {
     const table = document.createElement('table');
     const updateSpan = document.createElement('span');
     document.body.append(table, updateSpan);
-    return { table, updateSpan, subject: tableFactory.create(SmartHomeTemperatureTable, table, updateSpan, 'url', CLIMATE_CONTRACT, catalogue) };
+    return { table, updateSpan, subject: tableFactory.create(SmartHomeTemperatureTable, table, updateSpan, new DataFetcher('url', CLIMATE_CONTRACT), catalogue) };
 }
 
 beforeEach(() => {

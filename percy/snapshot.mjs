@@ -7,7 +7,8 @@
 // script's job is to get each page into a deterministic, fully-rendered state
 // locally (with Playwright), then hand that DOM to Percy:
 //
-//   * the live climate/weather/historical feeds are stubbed with fixtures, so
+//   * the live smart home feed (indoor climate, weather and history in one
+//     response) is stubbed with fixtures, so
 //     the tables, floor plan and header temperature link always render the same
 //     content (and no real network is needed in CI);
 //   * the clock is pinned, so every "x ago" label, the "It's currently …"
@@ -41,20 +42,20 @@ const envelope = (data, generatedSecondsAgo = 300) => ({
     version: '1.0.0',
 });
 
-// Indoor climate — a representative spread of rooms/devices, a couple carrying
+// Indoor climate: a representative spread of rooms/devices, a couple carrying
 // humidity. Drives the smart-home inside-climate table and floor plan, and the
-// homepage header temperature link (same endpoint).
-const CLIMATE = envelope([
+// homepage header temperature link.
+const INDOOR = [
     { name: 'Hygrometer', roomName: 'Bedroom', temperatureValue: 26.5, temperatureTimestamp: ago(3600), temperatureStale: false, humidityValue: 51, humidityTimestamp: ago(3600), humidityStale: false },
     { name: 'Button', roomName: 'Study', temperatureValue: 26.6, temperatureTimestamp: ago(540), temperatureStale: false },
     { name: 'Motion sensor', roomName: 'Hallway', temperatureValue: 25.7, temperatureTimestamp: ago(600), temperatureStale: false },
     { name: 'Door sensor', roomName: 'Hallway', temperatureValue: 23.7, temperatureTimestamp: ago(900), temperatureStale: false },
     { name: 'Motion sensor', roomName: 'Living room', temperatureValue: 26.1, temperatureTimestamp: ago(3600), temperatureStale: false, humidityValue: 48, humidityTimestamp: ago(3600), humidityStale: false },
-], 3600);
+];
 
-// Outdoor weather — one forecast hour carrying the full spread of optional
+// Outdoor weather: one forecast hour carrying the full spread of optional
 // readings so the weather table renders every row.
-const WEATHER = envelope({
+const WEATHER = {
     valid_from: NOW_UNIX,
     valid_to: NOW_UNIX + 3600,
     type_name: 'CLOUDY',
@@ -70,18 +71,26 @@ const WEATHER = envelope({
     pressure: 1013,
     uv_index: 4,
     visibility: 20000,
-});
+};
 
-// The historical chart is masked in .percy.yml, so its content is irrelevant —
-// return an empty-but-valid envelope purely to keep the console quiet.
+// The historical chart is masked in .percy.yml, so its content is irrelevant:
+// the bundle carries an empty history, and any other window gets an empty list.
+const HISTORY_ROUTE = 'hourly-1-month';
+const SMART_HOME = envelope({
+    indoor: INDOOR,
+    weather: WEATHER,
+    weatherRecordedAt: ago(600),
+    historyRoute: HISTORY_ROUTE,
+    history: [],
+}, 3600);
 const HISTORICAL = envelope([]);
 
 // Match the production CDN paths (see _config.yml). Glob-matched so the query
 // string / origin don't matter.
 const ROUTES = [
-    ['**/get-smartthings-climate*', CLIMATE],
-    ['**/get-met-office-weather*', WEATHER],
-    ['**/get-historical-climate-data*', HISTORICAL],
+    ['**/get-smart-home', SMART_HOME],
+    ['**/get-smart-home?*', SMART_HOME],
+    ['**/get-smart-home/history/**', HISTORICAL],
 ];
 
 const PAGES = [

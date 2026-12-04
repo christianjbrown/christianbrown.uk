@@ -1,6 +1,5 @@
 'use strict';
 
-import DataFetcher from '../DataFetcher.js';
 import ReadingFormatter from './ReadingFormatter.js';
 import TableErrorRenderer from './TableErrorRenderer.js';
 import TableRenderer from './TableRenderer.js';
@@ -29,15 +28,15 @@ export default class TableFactory {
      * @param {Function}         TableClass       an UpdatingKeyValuePairTable subclass
      * @param {HTMLTableElement} domTable
      * @param {HTMLElement}      domUpdateTime
-     * @param {String}           url              the API the table shows
-     * @param {Object}           contract         the contract the API's `data` must meet
+     * @param {{fetch: function(): Promise<*>, getGeneratedAtUnix: function(): (Number|null)}} dataFetcher
+     *        fetches the data the table shows.
      * @param {Object}           catalogue        message catalogue
      *
      * @returns {import('./UpdatingKeyValuePairTable.js').default}
      */
-    create(TableClass, domTable, domUpdateTime, url, contract, catalogue) {
+    create(TableClass, domTable, domUpdateTime, dataFetcher, catalogue) {
         return new TableClass({
-            dataFetcher: new DataFetcher(url, contract),
+            dataFetcher,
             renderer: new TableRenderer(this.#document, domTable, domUpdateTime),
             errorRenderer: new TableErrorRenderer(this.#document, domTable),
             formatter: new ReadingFormatter(catalogue, this.#clock),
