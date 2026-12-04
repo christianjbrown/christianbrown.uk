@@ -265,8 +265,8 @@ export default {
         title: 'Klimaverlauf',
         loading: 'Klimaverlauf wird geladen …',
         error: 'Der Klimaverlauf konnte gerade nicht geladen werden.',
-        zoomInLabel: 'Vergrößern – feinere Auflösung, kürzerer Zeitraum',
-        zoomOutLabel: 'Verkleinern – gröbere Auflösung, längerer Zeitraum',
+        zoomInLabel: 'Vergrößern zur Gegenwart hin',
+        zoomOutLabel: 'Verkleinern',
         series: {
             outside: 'Außentemperatur',
             insideMin: 'Innentemperatur (Min.)',
@@ -284,6 +284,12 @@ export default {
         metricTitle: {
             temperature: 'Temperatur',
             humidity: 'Luftfeuchtigkeit',
+        },
+        granularity: {
+            raw: 'jeder Messwert',
+            hourly: 'stündlich',
+            daily: 'täglich',
+            perSlice: 'pro {size}',
         },
         resolutions: {
             'hourly-day': 'Letzter Tag · stündlich',

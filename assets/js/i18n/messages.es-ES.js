@@ -261,8 +261,8 @@ export default {
         title: 'Historial del clima',
         loading: 'Cargando el historial del clima…',
         error: 'No se pudo cargar el historial del clima en este momento.',
-        zoomInLabel: 'Acercar: mayor resolución, periodo más corto',
-        zoomOutLabel: 'Alejar: menor resolución, periodo más largo',
+        zoomInLabel: 'Acercar hacia ahora',
+        zoomOutLabel: 'Alejar',
         series: {
             outside: 'Temperatura exterior',
             insideMin: 'Temperatura interior (mín.)',
@@ -280,6 +280,12 @@ export default {
         metricTitle: {
             temperature: 'Temperatura',
             humidity: 'Humedad',
+        },
+        granularity: {
+            raw: 'cada lectura',
+            hourly: 'cada hora',
+            daily: 'diario',
+            perSlice: 'por {size}',
         },
         resolutions: {
             'hourly-day': 'Último día · cada hora',

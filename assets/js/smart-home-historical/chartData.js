@@ -10,13 +10,16 @@
 // in the line.
 
 /**
- * The bucket's UTC start as Unix seconds (uPlot's x unit). Daily buckets have no
- * `hour`, so they anchor at 00:00 UTC.
+ * The bucket's UTC start as Unix seconds (uPlot's x unit). A range point carries
+ * it as `t`; daily buckets have no `hour`, so they anchor at 00:00 UTC.
  *
  * @param {Object} bucket
  * @return {Number}
  */
 export function bucketToTimestamp(bucket) {
+    if (typeof bucket.t === 'number') {
+        return bucket.t;
+    }
     const [year, month, day] = bucket.date.split('-').map(Number);
     const hour = typeof bucket.hour === 'number' ? bucket.hour : 0;
 

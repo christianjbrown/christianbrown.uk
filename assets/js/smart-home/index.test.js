@@ -12,9 +12,13 @@ import TableFactory from './TableFactory.js';
 import SystemClock from '../Clock.js';
 import SectionFetcher from '../SectionFetcher.js';
 import SharedFetcher from '../SharedFetcher.js';
+import RangeLoader from '../smart-home-historical/RangeLoader.js';
+import ZoomGestures from '../smart-home-historical/ZoomGestures.js';
+import { ZOOM_SETTINGS } from '../smart-home-historical/zoomSettings.js';
 
-const { factoryCtor, ctor, runAll, setupSchedule, chartCtor, chartStart, createHistoricalFetcher } = vi.hoisted(() => ({
+const { factoryCtor, ctor, runAll, setupSchedule, chartCtor, chartStart, createHistoricalFetcher, createRangeFetcher } = vi.hoisted(() => ({
     createHistoricalFetcher: vi.fn(() => 'route-fetcher-factory'),
+    createRangeFetcher: vi.fn(() => vi.fn(() => Promise.resolve({ sliceSeconds: 0, points: [] }))),
     factoryCtor: vi.fn(),
     ctor: vi.fn(),
     runAll: vi.fn(() => Promise.resolve()),
@@ -53,7 +57,7 @@ vi.mock('../smart-home-historical/ClimateHistoryChart.js', () => ({
     },
 }));
 
-vi.mock('../smart-home-historical/historicalFetcher.js', () => ({ default: createHistoricalFetcher }));
+vi.mock('../smart-home-historical/historicalFetcher.js', () => ({ default: createHistoricalFetcher, createRangeFetcher }));
 
 describe('smart-home/index.js', () => {
     beforeAll(async () => {
@@ -115,7 +119,7 @@ describe('smart-home/index.js', () => {
         // the (stubbed) uPlot ctor, a fetcher factory over the same shared response
         // and the history URL, and the same catalogue, then started.
         expect(chartCtor).toHaveBeenCalledTimes(1);
-        const [chartEls, , createFetcher, chartCatalogue] = chartCtor.mock.calls[0];
+        const [chartEls, , createFetcher, rangeLoader, createGestures, chartCatalogue, chartSettings] = chartCtor.mock.calls[0];
         expect(chartEls.chart).toBe(document.getElementById('historical-chart'));
         expect(chartEls.metricTemp).toBe(document.getElementById('chart-metric-temp'));
         expect(chartEls.metricHumidity).toBe(document.getElementById('chart-metric-humidity'));
@@ -124,6 +128,21 @@ describe('smart-home/index.js', () => {
         expect(bundleFetcher).toBeInstanceOf(SharedFetcher);
         expect(historyUrl).toBe('https://cdn.example.com/smart-home/history');
         expect(chartCatalogue).toBe(EN_GB);
+        expect(chartSettings).toBe(ZOOM_SETTINGS);
+        // Range windows come from the range endpoint under the history URL, through a debounced loader on real timers.
+        expect(createRangeFetcher).toHaveBeenCalledWith('https://cdn.example.com/smart-home/history');
+        expect(rangeLoader).toBeInstanceOf(RangeLoader);
+        expect(createGestures({ zoomTo() {}, zoomAround() {}, pan() {}, reset() {} })).toBeInstanceOf(ZoomGestures);
         expect(chartStart).toHaveBeenCalledTimes(1);
+
+        vi.useFakeTimers();
+        const onLoaded = vi.fn();
+        rangeLoader.request({ min: 0, max: 1 }, onLoaded, vi.fn());
+        const cancelled = vi.fn();
+        rangeLoader.request({ min: 0, max: 1 }, cancelled, vi.fn());
+        await vi.advanceTimersByTimeAsync(ZOOM_SETTINGS.rangeDelayMs);
+        vi.useRealTimers();
+        expect(onLoaded).not.toHaveBeenCalled();
+        expect(cancelled).toHaveBeenCalledWith({ sliceSeconds: 0, points: [] });
     });
 });

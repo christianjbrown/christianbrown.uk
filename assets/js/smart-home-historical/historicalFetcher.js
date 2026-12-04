@@ -2,7 +2,7 @@
 
 import DataFetcher from '../DataFetcher.js';
 import SectionFetcher from '../SectionFetcher.js';
-import { HISTORICAL_CONTRACT } from './contract.js';
+import { HISTORICAL_CONTRACT, RANGE_CONTRACT } from './contract.js';
 
 const BUNDLE_HISTORY_KEY = 'history';
 const BUNDLE_ROUTE_KEY = 'historyRoute';
@@ -37,4 +37,16 @@ export default function createHistoricalFetcher(bundleFetcher, historyUrl) {
             return new DataFetcher(historyUrl + '/' + route, HISTORICAL_CONTRACT).fetch();
         },
     });
+}
+
+/**
+ * Builds the function the climate history chart calls to read any window:
+ * `<historyUrl>/range/<from>/<to>`, validated against the range contract.
+ *
+ * @param {String} historyUrl  the base URL of the history routes.
+ *
+ * @return {function(Number, Number): Promise<{sliceSeconds: Number, points: Array}>}
+ */
+export function createRangeFetcher(historyUrl) {
+    return (from, to) => new DataFetcher(historyUrl + '/range/' + from + '/' + to, RANGE_CONTRACT).fetch();
 }

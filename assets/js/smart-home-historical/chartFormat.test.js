@@ -19,7 +19,8 @@ describe('chartFormat', () => {
     });
 
     it('formats a series point for the legend', () => {
-        expect(tempSeriesValue({}, 18)).toBe('18°C');
+        expect(tempSeriesValue({}, 18)).toBe('18.00°C');
+        expect(tempSeriesValue({}, 18.456)).toBe('18.46°C');
         expect(tempSeriesValue({}, null)).toBe('—');
     });
 
