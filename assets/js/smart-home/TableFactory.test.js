@@ -16,13 +16,14 @@ describe('TableFactory', () => {
             }
         }
 
-        const table = new TableFactory(document, clock, logger).create(Probe, domTable, domUpdate, 'https://example.com/api', { type: 'array' }, EN_GB);
+        const fetcher = { fetch: vi.fn(), getGeneratedAtUnix: () => null };
+        const table = new TableFactory(document, clock, logger).create(Probe, domTable, domUpdate, fetcher, EN_GB);
 
         expect(table).toBeInstanceOf(Probe);
         const { renderer, errorRenderer, formatter, dataFetcher, logger: usedLogger, catalogue } = received[0];
         expect(usedLogger).toBe(logger);
         expect(catalogue).toBe(EN_GB);
-        expect(dataFetcher.getGeneratedAtUnix()).toBeNull();
+        expect(dataFetcher).toBe(fetcher);
         renderer.addRow('k', 'v');
         expect(domTable.textContent).toBe('kv');
         errorRenderer.render(EN_GB.error);

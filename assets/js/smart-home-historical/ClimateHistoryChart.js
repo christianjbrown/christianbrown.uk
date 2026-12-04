@@ -1,6 +1,5 @@
 'use strict';
 
-import { historicalClimateUrl } from '../apiConfig.js';
 import EN_GB from '../i18n/messages.en-GB.js';
 import { DEFAULT_INDEX, clampIndex, routeAt, isHourly, canZoomIn, canZoomOut } from './resolutions.js';
 import { bucketsToSeries } from './chartData.js';
@@ -20,7 +19,7 @@ const DEFAULT_METRIC = 'temp';
  * fetch, so switching only re-draws — no re-fetch), and re-renders on theme
  * change (so the canvas follows light/dark) and resize.
  *
- * The uPlot constructor and the DataFetcher factory are injected so the whole
+ * The uPlot constructor and the fetcher factory are injected so the whole
  * controller is unit-testable without a real canvas (jsdom has none).
  */
 export default class ClimateHistoryChart {
@@ -37,7 +36,7 @@ export default class ClimateHistoryChart {
     /**
      * @param {{chart: HTMLElement, status: HTMLElement, zoomIn: HTMLButtonElement, zoomOut: HTMLButtonElement, resolution: HTMLElement, metricTemp: HTMLButtonElement, metricHumidity: HTMLButtonElement}} els
      * @param {Function} uPlotCtor      the uPlot constructor.
-     * @param {Function} createFetcher  url → an object with a `fetch()` promise.
+     * @param {Function} createFetcher  route → an object with a `fetch()` promise.
      * @param {Object}   catalogue      a message catalogue (defaults to en-GB); its
      *                                  `climateHistory` block supplies the labels and
      *                                  its `locale` drives the date formatting.
@@ -112,7 +111,7 @@ export default class ClimateHistoryChart {
 
         let buckets;
         try {
-            buckets = await this.#createFetcher(this.#url()).fetch();
+            buckets = await this.#createFetcher(routeAt(this.#index)).fetch();
         } catch {
             this.#destroyPlot();
             this.#series = null;
@@ -122,10 +121,6 @@ export default class ClimateHistoryChart {
 
         this.#setStatus('');
         this.#render(buckets);
-    }
-
-    #url() {
-        return `${historicalClimateUrl()}/${routeAt(this.#index)}`;
     }
 
     #updateControls() {

@@ -1,9 +1,9 @@
 'use strict';
 
 import FloorPlan from './FloorPlan.js';
-import MetWeatherTable, { MET_WEATHER_CONTRACT } from './MetWeatherTable.js';
+import MetWeatherTable from './MetWeatherTable.js';
 import SmartHomePage from './SmartHomePage.js';
-import SmartHomeTemperatureTable, { CLIMATE_CONTRACT } from './SmartHomeTemperatureTable.js';
+import SmartHomeTemperatureTable from './SmartHomeTemperatureTable.js';
 
 /**
  * Builds a SmartHomePage and its object graph: the one place the page's
@@ -13,22 +13,24 @@ export default class SmartHomePageFactory {
     #document;
     #clock;
     #tableFactory;
-    #climateUrl;
-    #weatherUrl;
+    #climateFetcher;
+    #weatherFetcher;
 
     /**
      * @param {Document} document
      * @param {{now: function(): Number}} clock
      * @param {import('./TableFactory.js').default} tableFactory
-     * @param {String}   climateUrl  the indoor climate API
-     * @param {String}   weatherUrl  the outdoor weather API
+     * @param {{fetch: function(): Promise<*>, getGeneratedAtUnix: function(): (Number|null)}} climateFetcher
+     *        fetches the indoor readings.
+     * @param {{fetch: function(): Promise<*>, getGeneratedAtUnix: function(): (Number|null)}} weatherFetcher
+     *        fetches the outdoor weather.
      */
-    constructor(document, clock, tableFactory, climateUrl, weatherUrl) {
+    constructor(document, clock, tableFactory, climateFetcher, weatherFetcher) {
         this.#document = document;
         this.#clock = clock;
         this.#tableFactory = tableFactory;
-        this.#climateUrl = climateUrl;
-        this.#weatherUrl = weatherUrl;
+        this.#climateFetcher = climateFetcher;
+        this.#weatherFetcher = weatherFetcher;
     }
 
     /**
@@ -47,17 +49,17 @@ export default class SmartHomePageFactory {
     create(statusSelector, roomsSelector, climateTableSelector, climateUpdateSelector, weatherTableSelector, weatherUpdateSelector, catalogue) {
         const statusDom = this.#find(statusSelector);
         const floorPlan = new FloorPlan(this.#find(roomsSelector), undefined, undefined, undefined, catalogue);
-        const climateTable = this.#table(SmartHomeTemperatureTable, climateTableSelector, climateUpdateSelector, this.#climateUrl, CLIMATE_CONTRACT, catalogue);
-        const weatherTable = this.#table(MetWeatherTable, weatherTableSelector, weatherUpdateSelector, this.#weatherUrl, MET_WEATHER_CONTRACT, catalogue);
+        const climateTable = this.#table(SmartHomeTemperatureTable, climateTableSelector, climateUpdateSelector, this.#climateFetcher, catalogue);
+        const weatherTable = this.#table(MetWeatherTable, weatherTableSelector, weatherUpdateSelector, this.#weatherFetcher, catalogue);
 
         return new SmartHomePage(statusDom, floorPlan, climateTable, weatherTable, catalogue, this.#clock);
     }
 
-    #table(TableClass, tableSelector, updateSelector, url, contract, catalogue) {
+    #table(TableClass, tableSelector, updateSelector, dataFetcher, catalogue) {
         const domTable = this.#find(tableSelector);
         const domUpdateTime = this.#find(updateSelector);
 
-        return this.#tableFactory.create(TableClass, domTable, domUpdateTime, url, contract, catalogue);
+        return this.#tableFactory.create(TableClass, domTable, domUpdateTime, dataFetcher, catalogue);
     }
 
     /**

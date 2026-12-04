@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import MetWeatherTable, { MET_WEATHER_CONTRACT } from './MetWeatherTable.js';
 import TableFactory from './TableFactory.js';
+import DataFetcher from '../DataFetcher.js';
 import EN_GB from '../i18n/messages.en-GB.js';
 
 const NOW = Date.parse('2023-11-20T12:00:00Z');
@@ -16,7 +17,7 @@ function make() {
     const table = document.createElement('table');
     const updateSpan = document.createElement('span');
     document.body.append(table, updateSpan);
-    return { table, updateSpan, subject: tableFactory.create(MetWeatherTable, table, updateSpan, 'url', MET_WEATHER_CONTRACT, EN_GB) };
+    return { table, updateSpan, subject: tableFactory.create(MetWeatherTable, table, updateSpan, new DataFetcher('url', MET_WEATHER_CONTRACT), EN_GB) };
 }
 
 beforeEach(() => {

@@ -46,24 +46,15 @@ google_analytics_id: "G-9Z9L9Z6QHQ"
 # which only initialises Sentry once the visitor accepts cookies.
 sentry_dsn: "https://ece1cf551796dd8721878a83df1c4091@o4511762267111424.ingest.de.sentry.io/4511791309062224"
 
-# Live-data API endpoints for the smart-home page (and the CV page's indoor-temp
-# link). Each API has a production URL (the Fastly CDN) and a dev URL (a locally
-# running Cloud Run function). The pages use production by default — even on a
-# local `jekyll serve` — so flip a `*_use_local` flag to true only while running
-# that function locally, then rebuild. Flags are per-API, so one endpoint can
-# point at localhost while the other stays on the CDN. When a flag is on, the
-# layout also whitelists that dev origin in the page's connect-src CSP.
-smart_home_smart_things_climate_url_prod: "https://cdn.christianbrown.uk/get-smartthings-climate"
-smart_home_smart_things_climate_url_dev: "http://127.0.0.1:8080"
-smart_home_smart_things_climate_use_local: false
-
-smart_home_met_office_weather_url_prod: "https://cdn.christianbrown.uk/get-met-office-weather"
-smart_home_met_office_weather_url_dev: "http://127.0.0.1:8081"
-smart_home_met_office_weather_use_local: false
-
-smart_home_historical_climate_url_prod: "https://cdn.christianbrown.uk/get-historical-climate-data-go"
-smart_home_historical_climate_url_dev: "http://127.0.0.1:8082"
-smart_home_historical_climate_use_local: false
+# The live-data API for the smart-home page (and the CV page's indoor-temp link):
+# one function answers with everything the page shows. It has a production URL
+# (the Fastly CDN) and a dev URL (the function running locally). The pages use
+# production by default, even on a local `jekyll serve`, so set the flag to true
+# only while running the function locally, then rebuild. When it is on, the
+# layout also allows that dev origin in the page's connect-src CSP.
+smart_home_url_prod: "https://cdn.christianbrown.uk/get-smart-home"
+smart_home_url_dev: "http://127.0.0.1:8080"
+smart_home_use_local: false
 
 header_safari_tab_mask_color: "#5bbad5"
 header_theme_color: "#ffffff"

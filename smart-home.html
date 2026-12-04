@@ -50,44 +50,45 @@ javascripts:
                 </div>
                 <div class="faq">
                     <h3 id="how-it-works-heading">🏗️ How it works</h3>
-                    <img src="/assets/images/smart-home/how-it-works.svg" alt="Diagram showing how this page works" class="how-it-works" />
-                    <p>This page is a static site built with <a href="https://jekyllrb.com/" target="_blank" rel="noopener noreferrer">Jekyll</a>, whose JavaScript pulls two live feeds - indoor climate and outdoor weather - and renders them in your browser. Every reading is also archived to a shared database, which powers the historical chart above. Here's what sits behind each.</p>
+                    <img src="/assets/images/smart-home/how-it-works.svg" alt="Diagram showing how this page works: the browser loads the site from GitHub Pages and fetches everything else in one request through Fastly, which fronts a single Cloud Run function that reads it all from Cloud SQL. Two more Cloud Run functions write to Cloud SQL: Cloud Scheduler runs one that fetches the Met Office forecast, and at home the sensors report through the hub and a Raspberry Pi to the other" class="how-it-works" />
+                    <p>This page is a static site built with <a href="https://jekyllrb.com/" target="_blank" rel="noopener noreferrer">Jekyll</a>. Its JavaScript makes a single request for everything it shows - indoor climate, outdoor weather and the climate history - and renders it in your browser. Behind that request, one function reads everything from a shared database, and two others keep the database filled. Here's how each part works.</p>
 
                     <details class="faq-section">
                         <summary><h4>Delivery and caching</h4></summary>
                         <ul>
-                            <li>A static site, hosted free on GitHub Pages. On load it fetches each feed through the <a href="https://www.fastly.com/" target="_blank" rel="noopener noreferrer">Fastly</a> CDN, which caches every response at the edge and forwards only misses to the <a href="https://cloud.google.com/run" target="_blank" rel="noopener noreferrer">Cloud Run functions</a> behind it.</li>
-                            <li>Fastly serves the cached copy instantly; when it expires it refreshes in the background - so nobody waits - and falls back to the last good copy if an upstream is briefly down.</li>
-                            <li>A fresh fetch is slow (a cold start, an OAuth handshake and a walk over every device), so a pair of <a href="https://cloud.google.com/scheduler" target="_blank" rel="noopener noreferrer">Cloud Scheduler</a> jobs re-request each feed on a schedule - the indoor climate every few minutes, the slower-moving weather less often - keeping the cache warm even when nobody's around. Each table notes when its data was last updated.</li>
+                            <li>A static site, hosted free on GitHub Pages. On load it makes one request through the <a href="https://www.fastly.com/" target="_blank" rel="noopener noreferrer">Fastly</a> CDN, which caches the response at the edge and forwards only misses to the <a href="https://cloud.google.com/run" target="_blank" rel="noopener noreferrer">Cloud Run function</a> behind it.</li>
+                            <li>That function only reads: the latest indoor readings, the latest forecast and a month of hourly history, all from one <a href="https://cloud.google.com/sql" target="_blank" rel="noopener noreferrer">Cloud SQL</a> (MySQL) database, returned together as one JSON response. It never waits on an outside API, so it answers in milliseconds.</li>
+                            <li>Fastly serves the cached copy instantly; when it expires it refreshes in the background - so nobody waits - and falls back to the last good copy if the function is briefly down.</li>
+                            <li>A <a href="https://cloud.google.com/scheduler" target="_blank" rel="noopener noreferrer">Cloud Scheduler</a> job requests the page's data every few minutes, so the cache stays warm even when nobody's around. Each table notes when its data was last updated.</li>
                             <li>The CDN, scheduling and access control are all defined as code with <a href="https://www.terraform.io/" target="_blank" rel="noopener noreferrer">Terraform</a>, and credentials live in <a href="https://cloud.google.com/secret-manager" target="_blank" rel="noopener noreferrer">Google Secret Manager</a> rather than in any code.</li>
                         </ul>
                     </details>
 
                     <details class="faq-section">
-                        <summary><h4>Indoor climate, from Samsung SmartThings</h4></summary>
+                        <summary><h4>Indoor climate, from Samsung SmartThings sensors</h4></summary>
                         <ul>
-                            <li>Walks every device in our <a href="https://www.smartthings.com/" target="_blank" rel="noopener noreferrer">Samsung SmartThings</a> account, keeps the ones reporting temperature or humidity, resolves each one's room, flags readings older than 24 hours as stale, and sorts them by name.</li>
-                            <li>Reaches SmartThings over OAuth 2.0, refreshing a short-lived access token from a long-lived refresh token it stores - and rotates - in a database, so the feed keeps working with no manual re-authentication.</li>
-                            <li>This page averages the readings itself, both overall and per room.</li>
-                            <li>On each origin refresh it also appends the latest reading to a shared database, building the climate history the chart above is drawn from.</li>
+                            <li>The sensors are Zigbee devices paired with a <a href="https://www.smartthings.com/" target="_blank" rel="noopener noreferrer">Samsung SmartThings</a> hub. Each one runs a copy of Samsung's own Edge driver with one small addition: a Lua module that passes every temperature and humidity reading over the home network the moment it arrives, while the hub carries on with everything else it does.</li>
+                            <li>A small Python service on a Raspberry Pi collects those readings and, at most every five minutes and only when something has changed, posts the latest from each sensor to a Cloud Run function, which stores it in the database.</li>
+                            <li>Each batch from the Pi also adds the house average to the database, building the climate history the chart above is drawn from.</li>
+                            <li>When the page loads, readings older than 24 hours are flagged as stale, and the page averages the rest itself, both overall and per room. Nothing calls the SmartThings cloud, so there's no API plan or login to keep alive.</li>
                         </ul>
                     </details>
 
                     <details class="faq-section">
                         <summary><h4>Outdoor weather, from the Met Office</h4></summary>
                         <ul>
-                            <li>Calls the <a href="https://www.metoffice.gov.uk/" target="_blank" rel="noopener noreferrer">Met Office</a> Weather DataHub (Site-Specific) API for our local forecast.</li>
-                            <li>Normalises the response - the weather type, temperature and how it feels, humidity, chance of precipitation, wind speed, gust and direction, dew point, pressure, UV index and visibility - into the compact JSON this page renders.</li>
-                            <li>Like the indoor feed, each origin refresh appends its reading to the same shared database for the historical chart.</li>
+                            <li>A Cloud Scheduler job runs a Cloud Run function that calls the <a href="https://www.metoffice.gov.uk/" target="_blank" rel="noopener noreferrer">Met Office</a> Weather DataHub (Site-Specific) API for our local forecast.</li>
+                            <li>It normalises the response - the weather type, temperature and how it feels, humidity, chance of precipitation, wind speed, gust and direction, dew point, pressure, UV index and visibility - and saves it to the database as the current weather.</li>
+                            <li>Each run also appends its reading to the outdoor climate history for the chart.</li>
                         </ul>
                     </details>
 
                     <details class="faq-section">
                         <summary><h4>Historical climate, the chart above</h4></summary>
                         <ul>
-                            <li>Both live functions append every reading they fetch to a shared <a href="https://cloud.google.com/sql" target="_blank" rel="noopener noreferrer">Cloud SQL</a> (MySQL) database - one append-only table per source.</li>
-                            <li>A third Cloud Run function serves the chart: for the window you pick (last day through last 12 months) it runs a grouped min/max query per source, buckets the readings into UTC hours or days, merges the inside and outside sides into one row per bucket, and returns them as JSON - edge-cached for an hour like the live feeds.</li>
-                            <li>The database entities and the shared read/write logic live in one package, so they are not copied between the functions that share the database.</li>
+                            <li>The indoor readings and the forecasts are appended to the database, one append-only table per source.</li>
+                            <li>The page's one response already carries the last month, hour by hour, so the chart draws straight away. Pick another window (last day through last 12 months) and the same function runs a grouped min/max query per source, buckets the readings into UTC hours or days and merges the inside and outside sides into one row per bucket - edge-cached like everything else.</li>
+                            <li>The database tables and the shared read/write logic live in one package per language, so they are not copied between the functions that share the database.</li>
                         </ul>
                     </details>
 
@@ -96,17 +97,18 @@ javascripts:
                         <p>Each of the moving parts above lives in its own repository:</p>
                         <ul>
                         <li><a href="https://github.com/christianjbrown/christianbrown.uk" target="_blank" rel="noopener noreferrer">christianbrown.uk</a> - the Jekyll source for this site, including the page you're reading.</li>
-                        <li><a href="https://github.com/christianjbrown/terraform-fastly-christianbrownuk" target="_blank" rel="noopener noreferrer">terraform-fastly-christianbrownuk</a> - Terraform that defines the Fastly CDN configuration in front of the Cloud Run functions.</li>
-                        <li><a href="https://github.com/christianjbrown/cloud-run-function-smartthings-climate-php" target="_blank" rel="noopener noreferrer">cloud-run-function-smartthings-climate-php</a> - the Cloud Run function that serves the indoor climate data.</li>
-                        <li><a href="https://github.com/christianjbrown/cloud-run-function-met-office-weather-php" target="_blank" rel="noopener noreferrer">cloud-run-function-met-office-weather-php</a> - the Cloud Run function that serves the outdoor weather forecast.</li>
-                        <li><a href="https://github.com/christianjbrown/cloud-run-function-historical-climate-data-php" target="_blank" rel="noopener noreferrer">cloud-run-function-historical-climate-data-php</a> - the Cloud Run function that aggregates and serves the historical climate data behind the chart.</li>
-                        <li><a href="https://github.com/christianjbrown/smartthings-api-sdk-php" target="_blank" rel="noopener noreferrer">smartthings-api-sdk-php</a> - PHP client for the Samsung SmartThings API.</li>
+                        <li><a href="https://github.com/christianjbrown/cloud-run-function-smart-home-go" target="_blank" rel="noopener noreferrer">cloud-run-function-smart-home-go</a> - the Go Cloud Run function that serves this page: the latest indoor readings, the current weather and the climate history in one response.</li>
+                        <li><a href="https://github.com/christianjbrown/christianbrown-database-go" target="_blank" rel="noopener noreferrer">christianbrown-database-go</a> - the Go reader for the shared database: the sensors, the current weather and the grouped min/max history queries.</li>
+                        <li><a href="https://github.com/christianjbrown/cloud-run-function-lib-go" target="_blank" rel="noopener noreferrer">cloud-run-function-lib-go</a> - shared helpers for the Go Cloud Run functions: header auth, CORS, cache headers and the JSON envelope.</li>
+                        <li><a href="https://github.com/christianjbrown/smartthings-edge-climate-drivers" target="_blank" rel="noopener noreferrer">smartthings-edge-climate-drivers</a> - SmartThings hub drivers that send every temperature and humidity reading to the Raspberry Pi.</li>
+                        <li><a href="https://github.com/christianjbrown/smartthings-relay" target="_blank" rel="noopener noreferrer">smartthings-relay</a> - the Raspberry Pi service that collects those readings and sends the latest to the cloud every few minutes.</li>
+                        <li><a href="https://github.com/christianjbrown/cloud-run-function-smartthings-readings-php" target="_blank" rel="noopener noreferrer">cloud-run-function-smartthings-readings-php</a> - the Cloud Run function that receives the readings and saves them to the database.</li>
+                        <li><a href="https://github.com/christianjbrown/terraform-fastly-christianbrownuk" target="_blank" rel="noopener noreferrer">terraform-fastly-christianbrownuk</a> - Terraform that defines the Fastly CDN configuration in front of the Cloud Run function.</li>
+                        <li><a href="https://github.com/christianjbrown/cloud-run-function-met-office-weather-php" target="_blank" rel="noopener noreferrer">cloud-run-function-met-office-weather-php</a> - the Cloud Run function that fetches the outdoor weather forecast and saves it.</li>
                         <li><a href="https://github.com/christianjbrown/met-office-weather-datahub-api-sdk-php" target="_blank" rel="noopener noreferrer">met-office-weather-datahub-api-sdk-php</a> - PHP client for the Met Office Weather DataHub API.</li>
                         <li><a href="https://github.com/christianjbrown/cloud-run-function-lib-php" target="_blank" rel="noopener noreferrer">cloud-run-function-lib-php</a> - shared helpers for running the PHP Cloud Run functions.</li>
-                        <li><a href="https://github.com/christianjbrown/api-client-php" target="_blank" rel="noopener noreferrer">api-client-php</a> - the underlying HTTP API client library the above build on.</li>
-                        <li><a href="https://github.com/christianjbrown/oauth2-client-php" target="_blank" rel="noopener noreferrer">oauth2-client-php</a> - PHP OAuth 2.0 client that keeps the SmartThings access token fresh via the refresh-token grant.</li>
-                        <li><a href="https://github.com/christianjbrown/christianbrown-database-orm-php" target="_blank" rel="noopener noreferrer">christianbrown-database-orm-php</a> - shared Doctrine ORM entities and the climate read/write logic for the Cloud SQL database the functions share.</li>
-                        <li><a href="https://github.com/christianjbrown/key-value-store-php" target="_blank" rel="noopener noreferrer">key-value-store-php</a> - PHP key-value store used to persist those OAuth tokens in the database.</li>
+                        <li><a href="https://github.com/christianjbrown/api-client-php" target="_blank" rel="noopener noreferrer">api-client-php</a> - the HTTP API client library the Met Office SDK builds on.</li>
+                        <li><a href="https://github.com/christianjbrown/christianbrown-database-orm-php" target="_blank" rel="noopener noreferrer">christianbrown-database-orm-php</a> - shared Doctrine ORM entities and the climate read/write logic for the Cloud SQL database the PHP functions share.</li>
                         </ul>
                     </details>
                 </div>

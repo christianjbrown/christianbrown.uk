@@ -20,16 +20,9 @@ then open your browser to [http://127.0.0.1:4000/](http://127.0.0.1:4000/). This
 
 ## Live data
 
-The smart-home page (and the CV's indoor-temperature link) pull from two live APIs. By default — including locally — they use the production endpoints behind the Fastly CDN, so no extra setup is needed.
+The smart-home page (and the CV's indoor-temperature link) load everything from one live API, `get-smart-home`: indoor climate, outdoor weather and the climate history in a single response, with other history windows at `get-smart-home/history/{route}`. By default, including locally, it uses the production endpoint behind the Fastly CDN, so no extra setup is needed.
 
-To point one at a function running on your own machine, flip its flag in `_config.yml` and restart the server:
-
-| Flag in `_config.yml` | API |
-| --- | --- |
-| `smart_home_smart_things_climate_use_local` | SmartThings indoor climate |
-| `smart_home_met_office_weather_use_local` | Met Office outdoor weather |
-
-The dev and production URLs live alongside the flags (`smart_home_*_url_dev` / `_url_prod`). Each flag is independent, so one API can run locally while the other stays on the CDN; when a flag is on, the layout also whitelists that dev origin in the page's `connect-src` CSP.
+To point it at the function running on your own machine, set `smart_home_use_local: true` in `_config.yml` and restart the server. The dev and production URLs live alongside the flag (`smart_home_url_dev` / `smart_home_url_prod`); when the flag is on, the layout also whitelists the dev origin in the page's `connect-src` CSP.
 
 # :busts_in_silhouette: LinkedIn
 

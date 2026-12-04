@@ -1,13 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-vi.mock('../apiConfig.js', () => ({
-    historicalClimateUrl: () => 'https://api.test/get-historical-climate-data',
-}));
-
 import ClimateHistoryChart from './ClimateHistoryChart.js';
 import { HISTORICAL_CONTRACT } from './contract.js';
 
-const BASE = 'https://api.test/get-historical-climate-data';
 const BUCKETS = [
     {
         date: '2026-07-19',
@@ -48,12 +43,12 @@ function fakeUplot() {
 }
 
 function resolvingFetcher(buckets = BUCKETS) {
-    const urls = [];
-    const factory = (url) => {
-        urls.push(url);
+    const routes = [];
+    const factory = (route) => {
+        routes.push(route);
         return { fetch: () => Promise.resolve(buckets) };
     };
-    factory.urls = urls;
+    factory.routes = routes;
     return factory;
 }
 
@@ -108,7 +103,7 @@ describe('ClimateHistoryChart', () => {
 
         await new ClimateHistoryChart(els, uPlot, fetcher).start();
 
-        expect(fetcher.urls).toEqual([`${BASE}/hourly-1-month`]);
+        expect(fetcher.routes).toEqual(['hourly-1-month']);
         expect(uPlot.instances).toHaveLength(1);
 
         const plot = uPlot.instances[0];
@@ -160,12 +155,12 @@ describe('ClimateHistoryChart', () => {
         const fetcher = resolvingFetcher();
         await new ClimateHistoryChart(els, uPlot, fetcher).start();
 
-        const fetchesBefore = fetcher.urls.length;
+        const fetchesBefore = fetcher.routes.length;
         els.metricHumidity.dispatchEvent(new Event('click'));
         await flush();
 
         // A metric switch re-draws from the data already in hand — no new fetch.
-        expect(fetcher.urls.length).toBe(fetchesBefore);
+        expect(fetcher.routes.length).toBe(fetchesBefore);
         expect(uPlot.instances).toHaveLength(2);
 
         const plot = uPlot.instances.at(-1);
@@ -298,29 +293,29 @@ describe('ClimateHistoryChart', () => {
         // Zoom all the way in.
         els.zoomIn.dispatchEvent(new Event('click'));
         await flush();
-        expect(fetcher.urls.at(-1)).toBe(`${BASE}/hourly-day`);
+        expect(fetcher.routes.at(-1)).toBe('hourly-day');
         expect(els.zoomIn.disabled).toBe(true);
         expect(els.resolution.textContent).toBe('Last day · hourly');
 
         // Already at the finest resolution: another click is a no-op (no new fetch).
-        const beforeCount = fetcher.urls.length;
+        const beforeCount = fetcher.routes.length;
         els.zoomIn.dispatchEvent(new Event('click'));
         await flush();
-        expect(fetcher.urls.length).toBe(beforeCount);
+        expect(fetcher.routes.length).toBe(beforeCount);
 
         // Zoom all the way out.
         for (let i = 0; i < 5; i++) {
             els.zoomOut.dispatchEvent(new Event('click'));
             await flush();
         }
-        expect(fetcher.urls.at(-1)).toBe(`${BASE}/daily-12-month`);
+        expect(fetcher.routes.at(-1)).toBe('daily-12-month');
         expect(els.zoomOut.disabled).toBe(true);
 
         // Already at the longest window: a further zoom-out is a no-op.
-        const outCount = fetcher.urls.length;
+        const outCount = fetcher.routes.length;
         els.zoomOut.dispatchEvent(new Event('click'));
         await flush();
-        expect(fetcher.urls.length).toBe(outCount);
+        expect(fetcher.routes.length).toBe(outCount);
     });
 
     it('rebuilds the chart (destroying the old one) on a data-theme change', async () => {

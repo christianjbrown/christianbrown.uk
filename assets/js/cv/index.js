@@ -3,8 +3,9 @@
 import HomeTemperatureLink from './HomeTemperatureLink.js';
 import { HOME_TEMPERATURE_CONTRACT } from './homeTemperatureContract.js';
 import DataFetcher from '../DataFetcher.js';
+import SectionFetcher from '../SectionFetcher.js';
 import formatDateRange from './DateRange.js';
-import { smartThingsClimateUrl } from '../apiConfig.js';
+import { smartHomeUrl } from '../apiConfig.js';
 import Cookie from '../Cookie.js';
 import { applyLocale, setText, setAttr, setAttrAll } from '../Locale.js';
 import { catalogueFor } from '../i18n/catalogue.js';
@@ -98,7 +99,7 @@ export function localiseHeadings(catalogue = EN_GB) {
 export function initHomeTemperatureLink(catalogue = EN_GB) {
     const dom = document.querySelector(HOME_TEMP_LINK_SELECTOR);
     if (dom) {
-        void (new HomeTemperatureLink(dom, new DataFetcher(smartThingsClimateUrl(), HOME_TEMPERATURE_CONTRACT), catalogue)).update();
+        void (new HomeTemperatureLink(dom, new SectionFetcher(new DataFetcher(smartHomeUrl()), 'indoor', HOME_TEMPERATURE_CONTRACT), catalogue)).update();
     }
 }
 
