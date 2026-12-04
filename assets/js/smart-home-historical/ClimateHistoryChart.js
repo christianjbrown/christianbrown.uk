@@ -7,7 +7,7 @@ import { readChartColors } from './chartColors.js';
 import { tempAxisValues, tempSeriesValue, humidityAxisValues, humiditySeriesValue } from './chartFormat.js';
 import { makeAxisValues, makePointValue, DAY_INCRS } from './chartTime.js';
 
-const CHART_HEIGHT = 380;
+const CHART_HEIGHT = 520;
 const FALLBACK_WIDTH = 640;
 const LINE_WIDTH = 2;
 const DEFAULT_METRIC = 'temp';

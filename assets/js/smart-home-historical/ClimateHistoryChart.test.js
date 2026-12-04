@@ -370,7 +370,7 @@ describe('ClimateHistoryChart', () => {
 
         window.dispatchEvent(new Event('resize'));
 
-        expect(uPlot.instances[0].setSize).toHaveBeenCalledWith({ width: 640, height: 380 });
+        expect(uPlot.instances[0].setSize).toHaveBeenCalledWith({ width: 640, height: 520 });
     });
 
     it('ignores a resize before any chart has been drawn', async () => {
