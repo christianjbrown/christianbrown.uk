@@ -97,6 +97,12 @@ javascripts:
                         <p>Each of the moving parts above lives in its own repository:</p>
                         <ul>
                         <li><a href="https://github.com/christianjbrown/christianbrown.uk" target="_blank" rel="noopener noreferrer">christianbrown.uk</a> - the Jekyll source for this site, including the page you're reading.</li>
+                        <li><a href="https://github.com/christianjbrown/cloud-run-function-smart-home-go" target="_blank" rel="noopener noreferrer">cloud-run-function-smart-home-go</a> - the Go Cloud Run function that serves this page: the latest indoor readings, the current weather and the climate history in one response.</li>
+                        <li><a href="https://github.com/christianjbrown/christianbrown-database-go" target="_blank" rel="noopener noreferrer">christianbrown-database-go</a> - the Go reader for the shared database: the sensors, the current weather and the grouped min/max history queries.</li>
+                        <li><a href="https://github.com/christianjbrown/cloud-run-function-lib-go" target="_blank" rel="noopener noreferrer">cloud-run-function-lib-go</a> - shared helpers for the Go Cloud Run functions: header auth, CORS, cache headers and the JSON envelope.</li>
+                        <li><a href="https://github.com/christianjbrown/smartthings-edge-climate-drivers" target="_blank" rel="noopener noreferrer">smartthings-edge-climate-drivers</a> - SmartThings hub drivers that send every temperature and humidity reading to the Raspberry Pi.</li>
+                        <li><a href="https://github.com/christianjbrown/smartthings-relay" target="_blank" rel="noopener noreferrer">smartthings-relay</a> - the Raspberry Pi service that collects those readings and sends the latest to the cloud every few minutes.</li>
+                        <li><a href="https://github.com/christianjbrown/cloud-run-function-smartthings-readings-php" target="_blank" rel="noopener noreferrer">cloud-run-function-smartthings-readings-php</a> - the Cloud Run function that receives the readings and saves them to the database.</li>
                         <li><a href="https://github.com/christianjbrown/terraform-fastly-christianbrownuk" target="_blank" rel="noopener noreferrer">terraform-fastly-christianbrownuk</a> - Terraform that defines the Fastly CDN configuration in front of the Cloud Run function.</li>
                         <li><a href="https://github.com/christianjbrown/cloud-run-function-met-office-weather-php" target="_blank" rel="noopener noreferrer">cloud-run-function-met-office-weather-php</a> - the Cloud Run function that fetches the outdoor weather forecast and saves it.</li>
                         <li><a href="https://github.com/christianjbrown/met-office-weather-datahub-api-sdk-php" target="_blank" rel="noopener noreferrer">met-office-weather-datahub-api-sdk-php</a> - PHP client for the Met Office Weather DataHub API.</li>
@@ -104,6 +110,5 @@ javascripts:
                         <li><a href="https://github.com/christianjbrown/api-client-php" target="_blank" rel="noopener noreferrer">api-client-php</a> - the HTTP API client library the Met Office SDK builds on.</li>
                         <li><a href="https://github.com/christianjbrown/christianbrown-database-orm-php" target="_blank" rel="noopener noreferrer">christianbrown-database-orm-php</a> - shared Doctrine ORM entities and the climate read/write logic for the Cloud SQL database the PHP functions share.</li>
                         </ul>
-                        <p>The function that serves this page (written in Go), the hub drivers, the Raspberry Pi service and the function that receives their readings live in private repositories for now.</p>
                     </details>
                 </div>
