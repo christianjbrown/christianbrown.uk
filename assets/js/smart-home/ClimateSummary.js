@@ -4,6 +4,7 @@ import Temperature from './Temperature.js';
 import Humidity from './Humidity.js';
 import { dewPoint } from './dewPoint.js';
 import EN_GB from '../i18n/messages.en-GB.js';
+import { WINDOW_ADVICE, WINDOW_ADVICE_SETTINGS } from './windowAdvice.js';
 
 export default class ClimateSummary {
     #insideTempC;
@@ -12,6 +13,7 @@ export default class ClimateSummary {
     #outsideHumidity;
     #outsideDewPointC;
     #catalogue;
+    #settings;
 
     /**
      * @param {Number}      insideTempC
@@ -19,16 +21,18 @@ export default class ClimateSummary {
      * @param {Number}      outsideTempC
      * @param {Number|null} outsideHumidity
      * @param {Number|null} outsideDewPointC  the reported outdoor dew point (°C);
-     *                                        only used by shouldOpenWindow().
+     *                                        only used by windowAdvice().
      * @param {Object}      catalogue  message catalogue; defaults to en-GB.
+     * @param {Object}      settings   the window advice bands; defaults to WINDOW_ADVICE_SETTINGS.
      */
-    constructor(insideTempC, insideHumidity, outsideTempC, outsideHumidity, outsideDewPointC = null, catalogue = EN_GB) {
+    constructor(insideTempC, insideHumidity, outsideTempC, outsideHumidity, outsideDewPointC = null, catalogue = EN_GB, settings = WINDOW_ADVICE_SETTINGS) {
         this.#insideTempC = insideTempC;
         this.#insideHumidity = insideHumidity;
         this.#outsideTempC = outsideTempC;
         this.#outsideHumidity = outsideHumidity;
         this.#outsideDewPointC = outsideDewPointC;
         this.#catalogue = catalogue;
+        this.#settings = settings;
     }
 
     /**
@@ -60,20 +64,22 @@ export default class ClimateSummary {
     }
 
     /**
-     * Whether opening a window would freshen the air — a nudge appended to the
-     * status line. It compares the outdoor dew point against the dew point
-     * calculated from the indoor temperature and humidity, gated by a few
-     * comfort bands, and returns true when any band is satisfied. Rain is not
-     * considered. Returns false when the indoor humidity or the outdoor dew
-     * point is unknown (nothing to compare).
+     * What to suggest about the windows, appended to the status line. It
+     * compares the outdoor dew point against the dew point calculated from the
+     * indoor temperature and humidity, gated by a few comfort bands. When the
+     * air inside is damper than outside but it is cold out, it suggests a short
+     * airing, so the damp goes without the heat. Rain is not considered.
+     * Returns none when the indoor humidity or the outdoor dew point is unknown
+     * (nothing to compare).
      *
-     * @returns {Boolean}
+     * @returns {String} one of WINDOW_ADVICE.
      */
-    shouldOpenWindow() {
+    windowAdvice() {
         if (this.#insideHumidity == null || this.#outsideDewPointC == null) {
-            return false;
+            return WINDOW_ADVICE.none;
         }
 
+        const settings = this.#settings;
         const insideTemp = this.#insideTempC;
         const insideHumidity = this.#insideHumidity;
         const outsideTemp = this.#outsideTempC;
@@ -81,24 +87,20 @@ export default class ClimateSummary {
         const insideDewPoint = dewPoint(insideTemp, insideHumidity);
         const dewPointDrop = insideDewPoint - outsideDewPoint;
 
-        // Muggy inside: drier outdoor air clearly helps, as long as it isn't cold.
-        if (insideHumidity >= 60 && dewPointDrop >= 2 && outsideTemp >= 8) {
-            return true;
-        }
-        // Getting muggy: needs a bigger dew-point gap and a milder day.
-        if (insideHumidity >= 55 && insideHumidity < 60 && dewPointDrop >= 3 && outsideTemp >= 12) {
-            return true;
-        }
-        // Pleasant outside: even a small drop in dew point is worth it.
-        if (outsideTemp >= 18 && outsideTemp <= 25 && insideTemp >= 18 && insideHumidity >= 45 && dewPointDrop >= 1) {
-            return true;
-        }
-        // Hot inside: open to cool down, unless the outdoor air is noticeably muggier.
-        if (insideTemp > 25 && outsideTemp <= insideTemp - 2 && outsideDewPoint - insideDewPoint <= 1) {
-            return true;
+        const muggy = insideHumidity >= settings.muggyHumidity && dewPointDrop >= settings.muggyDewPointDrop;
+        const damp = insideHumidity >= settings.dampHumidity && insideHumidity < settings.muggyHumidity
+            && dewPointDrop >= settings.dampDewPointDrop;
+        if (muggy || damp) {
+            return outsideTemp >= settings.mildOutsideC ? WINDOW_ADVICE.open : WINDOW_ADVICE.airOut;
         }
 
-        return false;
+        const pleasant = outsideTemp >= settings.pleasantOutsideMinC && outsideTemp <= settings.pleasantOutsideMaxC
+            && insideTemp >= settings.pleasantInsideMinC && insideHumidity >= settings.pleasantHumidity
+            && dewPointDrop >= settings.pleasantDewPointDrop;
+        const hot = insideTemp > settings.hotInsideC && outsideTemp <= insideTemp - settings.hotCoolerByC
+            && outsideDewPoint - insideDewPoint <= settings.hotMuggierAllowanceC;
+
+        return pleasant || hot ? WINDOW_ADVICE.open : WINDOW_ADVICE.none;
     }
 
     /**
