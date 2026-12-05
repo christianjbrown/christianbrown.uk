@@ -205,8 +205,9 @@ export default {
 
     // Appended to the status line when the climate favours opening a window.
     windowAdvice: {
-        open: 'Nok bedst at åbne et vindue.',
-        airOut: 'Nok værd at lufte ud i ti minutter.',
+        open: (f) => `Opvarmet til ${f.insideTemp} ville udeluften kun have ${f.warmedHumidity} luftfugtighed, så det er nok bedst at åbne et vindue.`,
+        airOut: (f) => `Opvarmet til ${f.insideTemp} ville udeluften kun have ${f.warmedHumidity} luftfugtighed, så det er nok værd at lufte ud i ti minutter uden at miste ret meget varme.`,
+        cool: () => `Det er køligere udenfor, så det er nok bedst at åbne et vindue.`,
     },
 
     // The cookie consent dialog. `question` is a template with two holes, filled

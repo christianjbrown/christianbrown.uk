@@ -268,11 +268,13 @@ export default {
 
     // Colour-theme toggle. `ariaLabelTemplate`'s {label} hole is filled with the
     // active theme label (see Theme.bindToggle).
-    // Appended to the status line, by what the climate favours: opening a window,
-    // or on a cold day a short airing.
+    // Appended to the status line, by what the climate favours, each with its
+    // reason. `f.insideTemp` and `f.warmedHumidity` are formatted: the inside
+    // temperature, and how humid the outside air would be warmed to it.
     windowAdvice: {
-        open: 'Probably best to open a window.',
-        airOut: 'Probably worth opening a window for ten minutes.',
+        open: (f) => `Warmed to ${f.insideTemp}, the outside air would only be ${f.warmedHumidity} humid, so it's probably best to open a window.`,
+        airOut: (f) => `Warmed to ${f.insideTemp}, the outside air would only be ${f.warmedHumidity} humid, so opening a window for ten minutes would freshen the place up without losing much heat.`,
+        cool: () => `It's cooler outside, so it's probably best to open a window.`,
     },
 
     // The cookie consent dialog. `question` is a template with two holes, filled

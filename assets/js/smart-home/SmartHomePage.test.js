@@ -79,7 +79,7 @@ describe('SmartHomePage', () => {
 
             await newPage().runAll();
 
-            expect(statusText()).toContain('Probably best to open a window.');
+            expect(statusText()).toContain("Warmed to 24°C, the outside air would only be 54% humid, so it's probably best to open a window.");
         });
 
         it('appends a short airing instead when the air inside is damper but it is cold out', async () => {
@@ -88,8 +88,7 @@ describe('SmartHomePage', () => {
 
             await newPage().runAll();
 
-            expect(statusText()).toContain('Probably worth opening a window for ten minutes.');
-            expect(statusText()).not.toContain('Probably best');
+            expect(statusText()).toContain('Warmed to 21.9°C, the outside air would only be 37% humid, so opening a window for ten minutes would freshen the place up without losing much heat.');
         });
 
         it('adds no advice when the outdoor air is no drier than inside', async () => {

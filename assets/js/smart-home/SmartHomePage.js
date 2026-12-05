@@ -117,7 +117,7 @@ export default class SmartHomePage {
             this.#catalogue
         );
         let statusLine = this.#catalogue.statusLine(time, date, summary.format());
-        const advice = this.#catalogue.windowAdvice[summary.windowAdvice()];
+        const advice = summary.formatWindowAdvice();
         if (advice) {
             statusLine += ' ' + advice;
         }

@@ -205,8 +205,9 @@ export default {
 
     // Appended to the status line when the climate favours opening a window.
     windowAdvice: {
-        open: 'Am besten ein Fenster öffnen.',
-        airOut: 'Am besten zehn Minuten stoßlüften.',
+        open: (f) => `Auf ${f.insideTemp} erwärmt hätte die Außenluft nur ${f.warmedHumidity} Luftfeuchtigkeit, also am besten ein Fenster öffnen.`,
+        airOut: (f) => `Auf ${f.insideTemp} erwärmt hätte die Außenluft nur ${f.warmedHumidity} Luftfeuchtigkeit, also am besten zehn Minuten stoßlüften: Das vertreibt die Feuchtigkeit, ohne viel Wärme zu verlieren.`,
+        cool: () => `Draußen ist es kühler, also am besten ein Fenster öffnen.`,
     },
 
     // The cookie consent dialog. `question` is a template with two holes, filled

@@ -205,8 +205,9 @@ export default {
 
     // Appended to the status line when the climate favours opening a window.
     windowAdvice: {
-        open: 'Waarschijnlijk het beste om een raam open te zetten.',
-        airOut: 'Waarschijnlijk goed om tien minuten te luchten.',
+        open: (f) => `Opgewarmd tot ${f.insideTemp} zou de buitenlucht maar ${f.warmedHumidity} luchtvochtigheid hebben, dus waarschijnlijk het beste om een raam open te zetten.`,
+        airOut: (f) => `Opgewarmd tot ${f.insideTemp} zou de buitenlucht maar ${f.warmedHumidity} luchtvochtigheid hebben, dus waarschijnlijk goed om tien minuten te luchten zonder veel warmte te verliezen.`,
+        cool: () => `Buiten is het koeler, dus waarschijnlijk het beste om een raam open te zetten.`,
     },
 
     // The cookie consent dialog. `question` is a template with two holes, filled

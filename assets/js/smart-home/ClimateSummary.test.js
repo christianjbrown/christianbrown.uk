@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import ClimateSummary from './ClimateSummary.js';
 import { WINDOW_ADVICE, WINDOW_ADVICE_SETTINGS } from './windowAdvice.js';
 import { dewPoint } from './dewPoint.js';
+import EN_GB from '../i18n/messages.en-GB.js';
 
 describe('ClimateSummary', () => {
     it('reports warmer inside and more humid inside', () => {
@@ -102,6 +103,33 @@ describe('ClimateSummary', () => {
         });
     });
 
+    describe('formatWindowAdvice', () => {
+        it('is null when there is nothing to suggest', () => {
+            expect(new ClimateSummary(24, 65, 20, 50, 17).formatWindowAdvice()).toBeNull();
+        });
+
+        it('says how humid the outside air would be warmed up, and to air the place on a cold day', () => {
+            expect(new ClimateSummary(21.9, 63, 9.2, 84.5, 6.7).formatWindowAdvice()).toBe(
+                'Warmed to 21.9°C, the outside air would only be 37% humid, so opening a window for ten minutes would freshen the place up without losing much heat.'
+            );
+        });
+
+        it('says to open a window on a mild day, with the same reason', () => {
+            expect(new ClimateSummary(24, 65, 20, 50, 14).formatWindowAdvice()).toBe(
+                'Warmed to 24°C, the outside air would only be 54% humid, so it\'s probably best to open a window.'
+            );
+        });
+
+        it('says it is cooler outside when it is hot inside', () => {
+            expect(new ClimateSummary(27, 40, 24, 50, 13).formatWindowAdvice()).toBe('It\'s cooler outside, so it\'s probably best to open a window.');
+        });
+
+        it('uses the catalogue it is given', () => {
+            const catalogue = { ...EN_GB, windowAdvice: { cool: () => 'Kühler draußen.' } };
+            expect(new ClimateSummary(27, 40, 24, 50, 13, catalogue).formatWindowAdvice()).toBe('Kühler draußen.');
+        });
+    });
+
     describe('windowAdvice', () => {
         // Outside humidity (4th arg) plays no part in the decision, so it's a
         // constant here; the outdoor dew point is set relative to the calculated
@@ -171,8 +199,8 @@ describe('ClimateSummary', () => {
         });
 
         describe('rule 4 - hot inside (> 25°C)', () => {
-            it('opens when outside is >= 2°C cooler and not much muggier', () => {
-                expect(decide(27, 40, 24, indoorDewPoint(27, 40) + 1)).toBe(open);
+            it('opens to cool down when outside is >= 2°C cooler and not much muggier', () => {
+                expect(decide(27, 40, 24, indoorDewPoint(27, 40) + 1)).toBe(WINDOW_ADVICE.cool);
             });
             it('stays shut when outside is less than 2°C cooler', () => {
                 expect(decide(27, 40, 26, indoorDewPoint(27, 40) - 5)).toBe(none);

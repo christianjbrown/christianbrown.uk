@@ -201,8 +201,9 @@ export default {
 
     // Appended to the status line when the climate favours opening a window.
     windowAdvice: {
-        open: 'Probablemente sea mejor abrir una ventana.',
-        airOut: 'Probablemente valga la pena ventilar diez minutos.',
+        open: (f) => `Calentado a ${f.insideTemp}, el aire de fuera solo tendría un ${f.warmedHumidity} de humedad, así que probablemente sea mejor abrir una ventana.`,
+        airOut: (f) => `Calentado a ${f.insideTemp}, el aire de fuera solo tendría un ${f.warmedHumidity} de humedad, así que probablemente valga la pena ventilar diez minutos sin perder mucho calor.`,
+        cool: () => `Fuera hace más fresco, así que probablemente sea mejor abrir una ventana.`,
     },
 
     // The cookie consent dialog. `question` is a template with two holes, filled

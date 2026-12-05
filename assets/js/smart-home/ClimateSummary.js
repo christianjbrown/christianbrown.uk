@@ -2,7 +2,7 @@
 
 import Temperature from './Temperature.js';
 import Humidity from './Humidity.js';
-import { dewPoint } from './dewPoint.js';
+import { dewPoint, relativeHumidity } from './dewPoint.js';
 import EN_GB from '../i18n/messages.en-GB.js';
 import { WINDOW_ADVICE, WINDOW_ADVICE_SETTINGS } from './windowAdvice.js';
 
@@ -64,7 +64,7 @@ export default class ClimateSummary {
     }
 
     /**
-     * What to suggest about the windows, appended to the status line. It
+     * What to suggest about the windows, and why. It
      * compares the outdoor dew point against the dew point calculated from the
      * indoor temperature and humidity, gated by a few comfort bands. When the
      * air inside is damper than outside but it is cold out, it suggests a short
@@ -100,7 +100,32 @@ export default class ClimateSummary {
         const hot = insideTemp > settings.hotInsideC && outsideTemp <= insideTemp - settings.hotCoolerByC
             && outsideDewPoint - insideDewPoint <= settings.hotMuggierAllowanceC;
 
-        return pleasant || hot ? WINDOW_ADVICE.open : WINDOW_ADVICE.none;
+        if (pleasant) {
+            return WINDOW_ADVICE.open;
+        }
+
+        return hot ? WINDOW_ADVICE.cool : WINDOW_ADVICE.none;
+    }
+
+    /**
+     * The window advice as a sentence with its reason, for example "Warmed to
+     * 21.9°C, the outside air would only be 37% humid, so ...", or null when
+     * there is nothing to suggest.
+     *
+     * @returns {String|null}
+     */
+    formatWindowAdvice() {
+        const advice = this.windowAdvice();
+        if (advice === WINDOW_ADVICE.none) {
+            return null;
+        }
+
+        const warmed = relativeHumidity(this.#insideTempC, this.#outsideDewPointC);
+
+        return this.#catalogue.windowAdvice[advice]({
+            insideTemp: new Temperature(this.#insideTempC, this.#catalogue).formatC(),
+            warmedHumidity: new Humidity(warmed, this.#catalogue).formatPercent(),
+        });
     }
 
     /**
