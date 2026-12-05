@@ -200,8 +200,9 @@ export default {
 
     // Appended to the status line when the climate favours opening a window.
     windowAdvice: {
-        open: '也许最好开窗通风。',
-        airOut: '也许值得开窗通风十分钟。',
+        open: (f) => `室外空气加热到${f.insideTemp}后湿度只有${f.warmedHumidity}，所以也许最好开窗通风。`,
+        airOut: (f) => `室外空气加热到${f.insideTemp}后湿度只有${f.warmedHumidity}，所以也许值得开窗通风十分钟，既能除湿又不会损失太多热量。`,
+        cool: () => `室外更凉快，所以也许最好开窗通风。`,
     },
 
     // The cookie consent dialog. `question` is a template with two holes, filled

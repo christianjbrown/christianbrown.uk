@@ -1,12 +1,13 @@
 'use strict';
 
-// What the status line suggests about the windows: nothing, opening one, or a
-// short airing, which is what a cold day calls for when the air inside is damper
-// than outside.
+// What the status line suggests about the windows, and why: nothing; opening one
+// because the outside air is drier; a short airing, which is what a cold day
+// calls for when the outside air is drier; or opening one to cool down.
 export const WINDOW_ADVICE = Object.freeze({
     none: 'none',
     open: 'open',
     airOut: 'airOut',
+    cool: 'cool',
 });
 
 // The comfort bands behind the advice. Tunables, kept together so the summary is

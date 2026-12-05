@@ -569,3 +569,22 @@ describe('zh-TW catalogue', () => {
         expect(cat.cv.homeTempLink('21°C')).toBe('🏠 家中 21°C');
     });
 });
+
+describe('windowAdvice in every catalogue', () => {
+    const facts = { insideTemp: 'TEMP', warmedHumidity: 'HUMIDITY' };
+    const catalogues = { 'de-DE': DE_DE, 'fr-FR': FR_FR, 'nl-NL': NL_NL, 'da-DK': DA_DK, 'es-ES': ES_ES, 'pt-PT': PT_PT, 'zh-CN': ZH_CN, 'zh-TW': ZH_TW };
+
+    it.each(Object.entries(catalogues))('%s gives the reason with both values, and a cooling line', (_, cat) => {
+        for (const advice of ['open', 'airOut']) {
+            const line = cat.windowAdvice[advice](facts);
+            expect(line).toContain('TEMP');
+            expect(line).toContain('HUMIDITY');
+        }
+        expect(cat.windowAdvice.cool().length).toBeGreaterThan(0);
+    });
+
+    it('de-DE reads naturally', () => {
+        expect(DE_DE.windowAdvice.airOut({ insideTemp: '21,9 °C', warmedHumidity: '37 %' }))
+            .toBe('Auf 21,9 °C erwärmt hätte die Außenluft nur 37 % Luftfeuchtigkeit, also am besten zehn Minuten stoßlüften: Das vertreibt die Feuchtigkeit, ohne viel Wärme zu verlieren.');
+    });
+});
