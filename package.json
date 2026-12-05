@@ -33,18 +33,29 @@
   },
   "homepage": "https://github.com/christianjbrown/christianbrown.uk#readme",
   "devDependencies": {
-    "@percy/cli": "^1.32.4",
+    "@percy/cli": "^1.33.1",
     "@percy/playwright": "^1.1.1",
     "@percy/selenium-webdriver": "^2.2.7",
     "@vitest/coverage-v8": "^5.0.0",
     "browserstack-local": "^1.5.13",
     "http-server": "^14.1.1",
     "jsdom": "^25.0.1",
-    "pa11y-ci": "^4.1.1",
+    "pa11y-ci": "^5.0.0",
     "playwright": "^1.61.1",
     "selenium-webdriver": "^4.46.0",
     "stylelint": "^17.14.0",
     "stylelint-config-standard-scss": "^17.0.0",
     "vitest": "^5.0.0"
+  },
+  "overrides": {
+    "get-uri": {
+      "basic-ftp": "^6.2.6"
+    },
+    "@percy/cli-doctor": {
+      "minimatch": "^11.0.10"
+    },
+    "@percy/core": {
+      "fast-xml-parser": "^5.12.0"
+    }
   }
 }
