@@ -58,15 +58,14 @@ const WEATHER = {
 };
 
 // The historical chart is masked in the snapshot, so its content is irrelevant:
-// the bundle carries an empty history, and any other window gets an empty list.
+// the bundle carries an empty window, and any other window comes back empty too.
 const SMART_HOME = envelope({
     indoor: INDOOR,
     weather: WEATHER,
     weatherRecordedAt: ago(600),
-    historyRoute: 'hourly-1-month',
-    history: [],
+    historyRange: { sliceSeconds: 3600, points: [] },
 }, 3600);
-const HISTORICAL = envelope([]);
+const HISTORICAL = envelope({ sliceSeconds: 0, points: [] });
 const SMART_HOME_PATH = '/api/smart-home';
 
 const MIME = {

@@ -74,16 +74,14 @@ const WEATHER = {
 };
 
 // The historical chart is masked in .percy.yml, so its content is irrelevant:
-// the bundle carries an empty history, and any other window gets an empty list.
-const HISTORY_ROUTE = 'hourly-1-month';
+// the bundle carries an empty window, and any other window comes back empty too.
 const SMART_HOME = envelope({
     indoor: INDOOR,
     weather: WEATHER,
     weatherRecordedAt: ago(600),
-    historyRoute: HISTORY_ROUTE,
-    history: [],
+    historyRange: { sliceSeconds: 3600, points: [] },
 }, 3600);
-const HISTORICAL = envelope([]);
+const HISTORICAL = envelope({ sliceSeconds: 0, points: [] });
 
 // Match the production CDN paths (see _config.yml). Glob-matched so the query
 // string / origin don't matter.

@@ -291,13 +291,5 @@ export default {
             daily: 'dagligt',
             perSlice: 'pr. {size}',
         },
-        resolutions: {
-            'hourly-day': 'Sidste dag · pr. time',
-            'hourly-1-month': 'Sidste måned · pr. time',
-            'daily-1-month': 'Sidste måned · dagligt',
-            'daily-3-month': 'Sidste 3 måneder · dagligt',
-            'daily-6-month': 'Sidste 6 måneder · dagligt',
-            'daily-12-month': 'Sidste 12 måneder · dagligt',
-        },
     },
 };

@@ -287,13 +287,5 @@ export default {
             daily: 'diario',
             perSlice: 'por {size}',
         },
-        resolutions: {
-            'hourly-day': 'Último día · cada hora',
-            'hourly-1-month': 'Último mes · cada hora',
-            'daily-1-month': 'Último mes · diario',
-            'daily-3-month': 'Últimos 3 meses · diario',
-            'daily-6-month': 'Últimos 6 meses · diario',
-            'daily-12-month': 'Últimos 12 meses · diario',
-        },
     },
 };

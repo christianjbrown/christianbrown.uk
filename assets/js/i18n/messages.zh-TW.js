@@ -287,13 +287,5 @@ export default {
             daily: '每天',
             perSlice: '每{size}',
         },
-        resolutions: {
-            'hourly-day': '最近一天 · 每小時',
-            'hourly-1-month': '最近一個月 · 每小時',
-            'daily-1-month': '最近一個月 · 每天',
-            'daily-3-month': '最近 3 個月 · 每天',
-            'daily-6-month': '最近 6 個月 · 每天',
-            'daily-12-month': '最近 12 個月 · 每天',
-        },
     },
 };

@@ -13,7 +13,7 @@ import { MET_WEATHER_CONTRACT } from './MetWeatherTable.js';
 import ClimateHistoryChart from '../smart-home-historical/ClimateHistoryChart.js';
 import ZoomGestures from '../smart-home-historical/ZoomGestures.js';
 import { ZOOM_SETTINGS } from '../smart-home-historical/zoomSettings.js';
-import createHistoricalFetcher, { createRangeFetcher } from '../smart-home-historical/historicalFetcher.js';
+import createFirstViewFetcher, { createRangeFetcher } from '../smart-home-historical/historicalFetcher.js';
 import RangeLoader from '../smart-home-historical/RangeLoader.js';
 import Cookie from '../Cookie.js';
 import { applyLocale, setText, setAttr } from '../Locale.js';
@@ -65,7 +65,7 @@ window.addEventListener('load',
         smartHomePage.setupSchedule();
 
         // The "📜 Historical" section: the climate-history chart, whose first view
-        // comes from the shared response and whose other views it fetches itself.
+        // comes from the shared response and whose other windows it fetches itself.
         const chartEls = {
             chart: document.querySelector(CHART_SELECTOR),
             status: document.querySelector(STATUS_SELECTOR),
@@ -79,7 +79,8 @@ window.addEventListener('load',
         const createGestures = (handlers) => new ZoomGestures(handlers, ZOOM_SETTINGS);
         const historyUrl = smartHomeUrl() + '/history';
         const timers = { 'setTimeout': (fn, ms) => window.setTimeout(fn, ms), 'clearTimeout': (id) => window.clearTimeout(id) };
-        const rangeLoader = new RangeLoader(createRangeFetcher(historyUrl), ZOOM_SETTINGS, timers);
-        void new ClimateHistoryChart(chartEls, uPlot, createHistoricalFetcher(bundleFetcher, historyUrl), rangeLoader, createGestures, catalogue, ZOOM_SETTINGS).start();
+        const fetchRange = createRangeFetcher(historyUrl);
+        const rangeLoader = new RangeLoader(fetchRange, ZOOM_SETTINGS, timers);
+        void new ClimateHistoryChart(chartEls, uPlot, createFirstViewFetcher(bundleFetcher), fetchRange, rangeLoader, createGestures, catalogue, ZOOM_SETTINGS).start();
     }
 );
