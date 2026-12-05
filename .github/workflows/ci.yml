@@ -175,6 +175,10 @@ jobs:
   visual:
     name: Visual regression (Percy)
     runs-on: ubuntu-latest
+    outputs:
+      # Set only when the build is waiting on a person to review it, so the
+      # percy-review-alert job below knows where to send them.
+      review-url: ${{ steps.gate.outputs.review-url }}
 
     # The visual-regression gate, and a required status check. On a human PR it
     # fails ONLY on a genuine, unreviewed visual change; every Percy-side problem
@@ -220,6 +224,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Percy visual regression gate
+        id: gate
         env:
           PERCY_TOKEN: ${{ secrets.PERCY_TOKEN }}
           # Baseline a PR against the branch it targets (main), not its own head
@@ -304,6 +309,8 @@ jobs:
               echo "::notice::Percy build $BUILD_ID review state: $REVIEW_STATE"
               ;;
             unreviewed|changes_requested|rejected)
+              BUILD_URL=$(grep -aoE 'https://percy\.io/[^ ]*/builds/'"$BUILD_ID" percy-run.log | head -1)
+              echo "review-url=${BUILD_URL:-https://percy.io}" >> "$GITHUB_OUTPUT"
               echo "::error::Percy build $BUILD_ID review state: $REVIEW_STATE — review/approve the changes at the build URL above, then re-run this job."
               exit 1
               ;;
@@ -313,6 +320,53 @@ jobs:
               ;;
           esac
           exit 0
+
+  percy-review-alert:
+    name: Ask for a Percy review
+    runs-on: ubuntu-latest
+    needs: visual
+    # A bot PR that is only waiting on a Percy approval would otherwise sit
+    # there unseen. Assigning it to the repository owner makes GitHub email
+    # them, with the comment carrying the link straight to the build. Human
+    # PRs are left alone: whoever opened one is already watching it.
+    if: >-
+      always() &&
+      github.event_name == 'pull_request' &&
+      needs.visual.outputs.review-url != '' &&
+      github.event.pull_request.user.type == 'Bot'
+
+    permissions:
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Assign the PR and leave the review link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REVIEWER: ${{ github.repository_owner }}
+          REVIEW_URL: ${{ needs.visual.outputs.review-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Marks the comment this job owns, so a re-run edits it instead of
+          # adding another.
+          MARKER: "<!-- percy-review-alert -->"
+        run: |
+          gh pr edit "$PR_NUMBER" --add-assignee "$REVIEWER"
+
+          BODY="$MARKER
+          @$REVIEWER this PR is waiting on a Percy review before it can merge.
+
+          1. Check the visual changes and approve them: $REVIEW_URL
+          2. Re-run the failed Percy job: $RUN_URL"
+
+          COMMENT_ID=$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"$MARKER\"))][0].id // empty")
+          if [ -n "$COMMENT_ID" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$COMMENT_ID" -f body="$BODY" > /dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body "$BODY"
+          fi
 
   real-device:
     name: Visual regression — real devices (Percy on Automate)
