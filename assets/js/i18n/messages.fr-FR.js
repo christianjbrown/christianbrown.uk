@@ -291,13 +291,5 @@ export default {
             daily: 'quotidien',
             perSlice: 'par {size}',
         },
-        resolutions: {
-            'hourly-day': 'Dernier jour · horaire',
-            'hourly-1-month': 'Dernier mois · horaire',
-            'daily-1-month': 'Dernier mois · quotidien',
-            'daily-3-month': 'Les 3 derniers mois · quotidien',
-            'daily-6-month': 'Les 6 derniers mois · quotidien',
-            'daily-12-month': 'Les 12 derniers mois · quotidien',
-        },
     },
 };

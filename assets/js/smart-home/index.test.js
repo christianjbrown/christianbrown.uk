@@ -16,16 +16,20 @@ import RangeLoader from '../smart-home-historical/RangeLoader.js';
 import ZoomGestures from '../smart-home-historical/ZoomGestures.js';
 import { ZOOM_SETTINGS } from '../smart-home-historical/zoomSettings.js';
 
-const { factoryCtor, ctor, runAll, setupSchedule, chartCtor, chartStart, createHistoricalFetcher, createRangeFetcher } = vi.hoisted(() => ({
-    createHistoricalFetcher: vi.fn(() => 'route-fetcher-factory'),
-    createRangeFetcher: vi.fn(() => vi.fn(() => Promise.resolve({ sliceSeconds: 0, points: [] }))),
-    factoryCtor: vi.fn(),
-    ctor: vi.fn(),
-    runAll: vi.fn(() => Promise.resolve()),
-    setupSchedule: vi.fn(),
-    chartCtor: vi.fn(),
-    chartStart: vi.fn(() => Promise.resolve()),
-}));
+const { factoryCtor, ctor, runAll, setupSchedule, chartCtor, chartStart, createFirstViewFetcher, createRangeFetcher, fetchRange } = vi.hoisted(() => {
+    const fetchRange = vi.fn(() => Promise.resolve({ sliceSeconds: 0, points: [] }));
+    return {
+        createFirstViewFetcher: vi.fn(() => 'first-view-fetcher'),
+        fetchRange,
+        createRangeFetcher: vi.fn(() => fetchRange),
+        factoryCtor: vi.fn(),
+        ctor: vi.fn(),
+        runAll: vi.fn(() => Promise.resolve()),
+        setupSchedule: vi.fn(),
+        chartCtor: vi.fn(),
+        chartStart: vi.fn(() => Promise.resolve()),
+    };
+});
 
 vi.mock('./SmartHomePageFactory.js', () => ({
     default: class {
@@ -57,7 +61,7 @@ vi.mock('../smart-home-historical/ClimateHistoryChart.js', () => ({
     },
 }));
 
-vi.mock('../smart-home-historical/historicalFetcher.js', () => ({ default: createHistoricalFetcher, createRangeFetcher }));
+vi.mock('../smart-home-historical/historicalFetcher.js', () => ({ default: createFirstViewFetcher, createRangeFetcher }));
 
 describe('smart-home/index.js', () => {
     beforeAll(async () => {
@@ -116,17 +120,17 @@ describe('smart-home/index.js', () => {
         expect(setupSchedule).toHaveBeenCalledTimes(1);
 
         // The historical chart is constructed with the queried chart elements,
-        // the (stubbed) uPlot ctor, a fetcher factory over the same shared response
-        // and the history URL, and the same catalogue, then started.
+        // the (stubbed) uPlot ctor, the first view from the same shared response,
+        // the range reader, and the same catalogue, then started.
         expect(chartCtor).toHaveBeenCalledTimes(1);
-        const [chartEls, , createFetcher, rangeLoader, createGestures, chartCatalogue, chartSettings] = chartCtor.mock.calls[0];
+        const [chartEls, , firstView, chartFetchRange, rangeLoader, createGestures, chartCatalogue, chartSettings] = chartCtor.mock.calls[0];
         expect(chartEls.chart).toBe(document.getElementById('historical-chart'));
         expect(chartEls.metricTemp).toBe(document.getElementById('chart-metric-temp'));
         expect(chartEls.metricHumidity).toBe(document.getElementById('chart-metric-humidity'));
-        expect(createFetcher).toBe('route-fetcher-factory');
-        const [bundleFetcher, historyUrl] = createHistoricalFetcher.mock.calls[0];
+        expect(firstView).toBe('first-view-fetcher');
+        const [bundleFetcher] = createFirstViewFetcher.mock.calls[0];
         expect(bundleFetcher).toBeInstanceOf(SharedFetcher);
-        expect(historyUrl).toBe('https://cdn.example.com/smart-home/history');
+        expect(chartFetchRange).toBe(fetchRange);
         expect(chartCatalogue).toBe(EN_GB);
         expect(chartSettings).toBe(ZOOM_SETTINGS);
         // Range windows come from the range endpoint under the history URL, through a debounced loader on real timers.

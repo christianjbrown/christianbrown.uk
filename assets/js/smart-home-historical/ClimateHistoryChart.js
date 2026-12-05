@@ -1,7 +1,6 @@
 'use strict';
 
 import EN_GB from '../i18n/messages.en-GB.js';
-import { ROUTES } from './resolutions.js';
 import { clampWindow, zoomAround, panBy, zoomAnchor, spanOf } from './zoomWindow.js';
 import { formatRangeLabel, describeSlices } from './rangeLabel.js';
 import { ZOOM_SETTINGS } from './zoomSettings.js';
@@ -17,16 +16,14 @@ const LINE_WIDTH = 2;
 const DEFAULT_METRIC = 'temp';
 const ZOOM_IN = -1;
 const ZOOM_OUT = 1;
-// The page's combined response carries an hourly month for the first view.
-const BUNDLE_SLICE_SECS = 3600;
 
 /**
- * Drives the historical-climate line chart. The first view is the hourly month
- * the page already has; after that the visible window zooms and pans freely, and
- * each window the chart settles on is read from the range endpoint, which sends
- * every reading for a short window and the lowest and highest per slice for a
- * long one. A year of daily data marks how far back there is anything to show.
- * Data finer than a day gets a band spanning a day, so the band means the same at
+ * Drives the historical-climate line chart. The first view is the window the
+ * page's shared response already carries; after that the visible window zooms
+ * and pans freely, and each window the chart settles on is read from the range
+ * endpoint, which sends every reading for a short window and the lowest and
+ * highest per slice for a long one. One read of the longest range marks how far
+ * back there is anything to show. Data finer than a day gets a band spanning a day, so the band means the same at
  * every zoom. Also toggles between temperature and humidity (both arrive in every
  * fetch, so switching only re-draws) and re-renders on theme change and resize.
  *
@@ -36,7 +33,8 @@ const BUNDLE_SLICE_SECS = 3600;
 export default class ClimateHistoryChart {
     #els;
     #uPlotCtor;
-    #createFetcher;
+    #firstView;
+    #fetchRange;
     #rangeLoader;
     #gestures;
     #strings;
@@ -53,16 +51,18 @@ export default class ClimateHistoryChart {
     /**
      * @param {{chart: HTMLElement, status: HTMLElement, zoomIn: HTMLButtonElement, zoomOut: HTMLButtonElement, resolution: HTMLElement, metricTemp: HTMLButtonElement, metricHumidity: HTMLButtonElement}} els
      * @param {Function} uPlotCtor       the uPlot constructor.
-     * @param {Function} createFetcher   route to an object with a `fetch()` promise.
+     * @param {{fetch: function(): Promise<Object>}} firstView  the first window, from the page's shared response.
+     * @param {function(Number, Number): Promise<Object>} fetchRange  reads [from, to) in Unix seconds.
      * @param {{request: Function}} rangeLoader  fetches the data behind a window.
      * @param {Function} createGestures  zoom handlers to an object with `cursorOptions()` and `hooks()`.
      * @param {Object}   catalogue       a message catalogue (defaults to en-GB).
      * @param {Object}   settings        zoom tunables (defaults to ZOOM_SETTINGS).
      */
-    constructor(els, uPlotCtor, createFetcher, rangeLoader, createGestures, catalogue = EN_GB, settings = ZOOM_SETTINGS) {
+    constructor(els, uPlotCtor, firstView, fetchRange, rangeLoader, createGestures, catalogue = EN_GB, settings = ZOOM_SETTINGS) {
         this.#els = els;
         this.#uPlotCtor = uPlotCtor;
-        this.#createFetcher = createFetcher;
+        this.#firstView = firstView;
+        this.#fetchRange = fetchRange;
         this.#rangeLoader = rangeLoader;
         this.#strings = catalogue.climateHistory;
         this.#locale = catalogue.locale;
@@ -83,7 +83,7 @@ export default class ClimateHistoryChart {
     }
 
     /**
-     * Wires the controls and watchers and draws the most recent hourly month.
+     * Wires the controls and watchers and draws the window the page already has.
      *
      * @return {Promise}
      */
@@ -105,33 +105,36 @@ export default class ClimateHistoryChart {
         this.#watchResize();
         this.#setStatus(this.#strings.loading);
 
-        const overview = this.#loadOverview();
-        let first;
+        let response;
         try {
-            first = bucketsToSeries(await this.#createFetcher(ROUTES.bundle).fetch());
+            response = await this.#firstView.fetch();
         } catch {
             this.#setStatus(this.#strings.error);
             return;
         }
+        const first = bucketsToSeries(response.points);
         if (first.x.length === 0) {
             this.#setStatus(this.#strings.error);
             return;
         }
         this.#setStatus('');
-        this.#shown = this.#shape({ 'series': first, 'sliceSeconds': BUNDLE_SLICE_SECS });
+        this.#shown = this.#shape({ 'series': first, 'sliceSeconds': response.sliceSeconds });
         this.#home = { 'min': first.x[0], 'max': first.x[first.x.length - 1] };
         this.#showWindow(this.#home);
-        // The year of daily data usually lands after the first draw; once it
-        // does, the window can zoom out further, so the controls are refreshed.
-        await overview;
+        // The year overview lands after the first draw; once it does, the
+        // window can zoom out further, so the controls are refreshed.
+        await this.#loadOverview();
         this.#updateControls();
     }
 
-    // Reads the year of daily data once, only to learn how far back the data
-    // goes. Resolves whether or not it succeeds.
+    // Reads the longest range there is once, ending on the hour after the first
+    // view, only to learn how far back the data goes. Resolves whether or not it
+    // succeeds.
     #loadOverview() {
-        this.#overviewLoad ??= this.#createFetcher(ROUTES.overview).fetch().then(
-            (buckets) => { this.#overview = bucketsToSeries(buckets); },
+        const { rangeSnapSecs, maxRangeSecs } = this.#settings;
+        const to = (Math.floor(this.#home.max / rangeSnapSecs) + 1) * rangeSnapSecs;
+        this.#overviewLoad ??= this.#fetchRange(to - maxRangeSecs, to).then(
+            (response) => { this.#overview = bucketsToSeries(response.points); },
             () => {},
         );
 

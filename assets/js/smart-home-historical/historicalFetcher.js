@@ -2,41 +2,20 @@
 
 import DataFetcher from '../DataFetcher.js';
 import SectionFetcher from '../SectionFetcher.js';
-import { HISTORICAL_CONTRACT, RANGE_CONTRACT } from './contract.js';
+import { RANGE_CONTRACT } from './contract.js';
 
-const BUNDLE_HISTORY_KEY = 'history';
-const BUNDLE_ROUTE_KEY = 'historyRoute';
+const BUNDLE_RANGE_KEY = 'historyRange';
 
 /**
- * Builds the function the climate history chart calls to get a fetcher for one
- * route. The page's combined response already carries one route's history, so
- * that route is read from it (sharing the page's request); any other route is
- * fetched from `<historyUrl>/<route>`. Both are validated against the historical contract.
+ * The chart's first window, read from the page's combined response (sharing its
+ * request) and validated against the range contract.
  *
  * @param {{fetch: function(): Promise<Object>, getGeneratedAtUnix: function(): (Number|null)}} bundleFetcher
- * @param {String} historyUrl  the base URL of the history routes.
  *
- * @return {function(String): {fetch: function(): Promise<Array>}}
+ * @return {{fetch: function(): Promise<{sliceSeconds: Number, points: Array}>}}
  */
-export default function createHistoricalFetcher(bundleFetcher, historyUrl) {
-    const fromBundle = new SectionFetcher(bundleFetcher, BUNDLE_HISTORY_KEY, HISTORICAL_CONTRACT);
-    // Which route the combined response carries, once a response has said. Until
-    // then a route asks the combined response first; after, only that route does.
-    let bundleRoute = null;
-
-    return (route) => ({
-        async fetch() {
-            if (bundleRoute === null || bundleRoute === route) {
-                const bundle = await bundleFetcher.fetch();
-                bundleRoute = bundle[BUNDLE_ROUTE_KEY];
-                if (bundleRoute === route) {
-                    return fromBundle.read(bundle);
-                }
-            }
-
-            return new DataFetcher(historyUrl + '/' + route, HISTORICAL_CONTRACT).fetch();
-        },
-    });
+export default function createFirstViewFetcher(bundleFetcher) {
+    return new SectionFetcher(bundleFetcher, BUNDLE_RANGE_KEY, RANGE_CONTRACT);
 }
 
 /**

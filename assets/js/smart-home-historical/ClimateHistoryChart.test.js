@@ -54,17 +54,32 @@ function fakeUplot() {
     return FakeUplot;
 }
 
-// A fetcher factory answering each route from a table; a missing route rejects.
-function routeFetcher(routes = { 'hourly-1-month': HOURLY, 'daily-12-month': DAILY }) {
+// The two data sources: the first view from the page's shared response, and
+// range reads, here only the year overview for bounds. A missing key rejects.
+const FIRST = 'first';
+const OVERVIEW = 'overview';
+const OVERVIEW_SLICE = 12 * HOUR;
+
+function toPoints(rows) {
+    return rows.map((row) => {
+        const [year, month, day] = row.date.split('-').map(Number);
+        return { ...row, t: Date.UTC(year, month - 1, day, row.hour ?? 0) / 1000 };
+    });
+}
+
+function sources(routes = { [FIRST]: HOURLY, [OVERVIEW]: DAILY }) {
     const asked = [];
-    const factory = (route) => {
-        asked.push(route);
-        return {
-            fetch: () => (route in routes ? Promise.resolve(routes[route]) : Promise.reject(new Error('boom'))),
-        };
+    const answer = (key, sliceSeconds) => {
+        asked.push(key);
+        return key in routes
+            ? Promise.resolve({ sliceSeconds, points: toPoints(routes[key]) })
+            : Promise.reject(new Error('boom'));
     };
-    factory.asked = asked;
-    return factory;
+    return {
+        asked,
+        firstView: { fetch: () => answer(FIRST, HOUR) },
+        fetchRange: vi.fn(() => answer(OVERVIEW, OVERVIEW_SLICE)),
+    };
 }
 
 function fakeRangeLoader() {
@@ -97,12 +112,12 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 function build({ routes, catalogue, settings } = {}) {
     const els = makeEls();
     const uPlot = fakeUplot();
-    const fetcher = routeFetcher(routes);
+    const fetcher = sources(routes);
     const loader = fakeRangeLoader();
     const gestures = fakeGestures();
     const chart = catalogue === undefined
-        ? new ClimateHistoryChart(els, uPlot, fetcher, loader, gestures)
-        : new ClimateHistoryChart(els, uPlot, fetcher, loader, gestures, catalogue, settings);
+        ? new ClimateHistoryChart(els, uPlot, fetcher.firstView, fetcher.fetchRange, loader, gestures)
+        : new ClimateHistoryChart(els, uPlot, fetcher.firstView, fetcher.fetchRange, loader, gestures, catalogue, settings);
     return { els, uPlot, fetcher, loader, gestures, chart };
 }
 
@@ -139,10 +154,12 @@ afterEach(() => {
 
 describe('ClimateHistoryChart', () => {
     describe('first view', () => {
-        it('draws the bundle hourly month coloured from the CSS tokens and reads the daily year for bounds', async () => {
+        it('draws the bundle window coloured from the CSS tokens and reads the longest range for bounds', async () => {
             const { els, uPlot, fetcher } = await started();
 
-            expect(fetcher.asked).toEqual(['daily-12-month', 'hourly-1-month']);
+            expect(fetcher.asked).toEqual([FIRST, OVERVIEW]);
+            const overviewEnd = BUNDLE_END + HOUR;
+            expect(fetcher.fetchRange).toHaveBeenCalledWith(overviewEnd - ZOOM_SETTINGS.maxRangeSecs, overviewEnd);
             expect(uPlot.instances).toHaveLength(1);
 
             const plot = uPlot.instances[0];
@@ -246,7 +263,7 @@ describe('ClimateHistoryChart', () => {
         });
 
         it('shows an error and draws no chart when the bundle fails', async () => {
-            const { els, uPlot } = await started({ routes: { 'daily-12-month': DAILY } });
+            const { els, uPlot } = await started({ routes: { [OVERVIEW]: DAILY } });
 
             expect(uPlot.instances).toHaveLength(0);
             expect(els.status.hidden).toBe(false);
@@ -254,21 +271,21 @@ describe('ClimateHistoryChart', () => {
         });
 
         it('shows an error when the bundle is empty', async () => {
-            const { els, uPlot } = await started({ routes: { 'hourly-1-month': [], 'daily-12-month': DAILY } });
+            const { els, uPlot } = await started({ routes: { [FIRST]: [], [OVERVIEW]: DAILY } });
 
             expect(uPlot.instances).toHaveLength(0);
             expect(els.status.textContent).toBe('Couldn\'t load the climate history right now.');
         });
 
-        it('keeps the bundle view as the whole span when the daily year fails', async () => {
-            const { els, uPlot } = await started({ routes: { 'hourly-1-month': HOURLY } });
+        it('keeps the bundle view as the whole span when the year overview fails', async () => {
+            const { els, uPlot } = await started({ routes: { [FIRST]: HOURLY } });
 
             expect(uPlot.instances).toHaveLength(1);
             expect(els.zoomOut.disabled).toBe(true);
         });
 
-        it('keeps the bundle view as the whole span when the daily year is empty', async () => {
-            const { els } = await started({ routes: { 'hourly-1-month': HOURLY, 'daily-12-month': [] } });
+        it('keeps the bundle view as the whole span when the year overview is empty', async () => {
+            const { els } = await started({ routes: { [FIRST]: HOURLY, [OVERVIEW]: [] } });
 
             expect(els.zoomOut.disabled).toBe(true);
         });

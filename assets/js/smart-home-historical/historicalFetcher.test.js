@@ -17,58 +17,35 @@ vi.mock('../DataFetcher.js', () => ({
     },
 }));
 
-import createHistoricalFetcher, { createRangeFetcher } from './historicalFetcher.js';
-import { HISTORICAL_CONTRACT, RANGE_CONTRACT } from './contract.js';
+import createFirstViewFetcher, { createRangeFetcher } from './historicalFetcher.js';
+import { RANGE_CONTRACT } from './contract.js';
 
 const HISTORY_URL = 'https://api.test/get-smart-home/history';
-const BUCKET = {
-    date: '2026-07-19', hour: 9,
-    insideMaxTemp: 24.1, insideMinTemp: 19.3, insideMinHumidity: 41.2, insideMaxHumidity: 58.7,
-    outsideMaxTemp: 22.6, outsideMinTemp: 11.8, outsideMinHumidity: 44, outsideMaxHumidity: 89,
+const POINT = {
+    t: 1_784_455_200,
+    insideMinTemp: 19.3, insideMaxTemp: 24.1, insideMinHumidity: 41.2, insideMaxHumidity: 58.7,
+    outsideMinTemp: 11.8, outsideMaxTemp: 22.6, outsideMinHumidity: 44, outsideMaxHumidity: 89,
 };
-
-function bundleFetcher() {
-    return {
-        fetch: vi.fn(() => Promise.resolve({ historyRoute: 'hourly-1-month', history: [BUCKET] })),
-        getGeneratedAtUnix: () => 1_700_000_000,
-    };
-}
+const RANGE = { sliceSeconds: 3600, points: [POINT] };
 
 beforeEach(() => {
     dataFetcherCtor.mockClear();
     dataFetcherFetch.mockClear();
 });
 
-describe('createHistoricalFetcher', () => {
-    it('reads the route the shared response carries from it', async () => {
-        const bundle = bundleFetcher();
-        const fetcherFor = createHistoricalFetcher(bundle, HISTORY_URL);
+describe('createFirstViewFetcher', () => {
+    it('reads the window the shared response carries, without a request of its own', async () => {
+        const bundle = { fetch: vi.fn(() => Promise.resolve({ historyRange: RANGE })), getGeneratedAtUnix: () => 1_700_000_000 };
 
-        await expect(fetcherFor('hourly-1-month').fetch()).resolves.toEqual([BUCKET]);
+        await expect(createFirstViewFetcher(bundle).fetch()).resolves.toEqual(RANGE);
         expect(bundle.fetch).toHaveBeenCalledTimes(1);
         expect(dataFetcherCtor).not.toHaveBeenCalled();
     });
 
-    it('fetches any other route from the history URL, once it knows which route the response carries', async () => {
-        const bundle = bundleFetcher();
-        const fetcherFor = createHistoricalFetcher(bundle, HISTORY_URL);
+    it('rejects a window that breaks the range contract', async () => {
+        const bundle = { fetch: () => Promise.resolve({ historyRange: { points: [] } }), getGeneratedAtUnix: () => null };
 
-        await expect(fetcherFor('daily-1-month').fetch()).resolves.toEqual([{ date: '2026-01-01' }]);
-        await fetcherFor('daily-3-month').fetch();
-
-        expect(bundle.fetch).toHaveBeenCalledTimes(1);
-        expect(dataFetcherCtor).toHaveBeenNthCalledWith(1, HISTORY_URL + '/daily-1-month', HISTORICAL_CONTRACT);
-        expect(dataFetcherCtor).toHaveBeenNthCalledWith(2, HISTORY_URL + '/daily-3-month', HISTORICAL_CONTRACT);
-    });
-
-    it('goes back to the shared response for its own route', async () => {
-        const bundle = bundleFetcher();
-        const fetcherFor = createHistoricalFetcher(bundle, HISTORY_URL);
-
-        await fetcherFor('daily-1-month').fetch();
-        await expect(fetcherFor('hourly-1-month').fetch()).resolves.toEqual([BUCKET]);
-
-        expect(bundle.fetch).toHaveBeenCalledTimes(2);
+        await expect(createFirstViewFetcher(bundle).fetch()).rejects.toThrow();
     });
 });
 
