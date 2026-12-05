@@ -200,7 +200,10 @@ export default {
     },
 
     // Appended to the status line when the climate favours opening a window.
-    windowAdvice: 'Probablemente sea mejor abrir una ventana.',
+    windowAdvice: {
+        open: 'Probablemente sea mejor abrir una ventana.',
+        airOut: 'Probablemente valga la pena ventilar diez minutos.',
+    },
 
     // The cookie consent dialog. `question` is a template with two holes, filled
     // at runtime with the two links; the holes are placeholders rather than

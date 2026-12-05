@@ -82,6 +82,16 @@ describe('SmartHomePage', () => {
             expect(statusText()).toContain('Probably best to open a window.');
         });
 
+        it('appends a short airing instead when the air inside is damper but it is cold out', async () => {
+            lastData.home = homeWith(21.9, 63);
+            lastData.weather = { temp: 9.2, humidity: 84.5, dew_point: 6.7 };
+
+            await newPage().runAll();
+
+            expect(statusText()).toContain('Probably worth opening a window for ten minutes.');
+            expect(statusText()).not.toContain('Probably best');
+        });
+
         it('adds no advice when the outdoor air is no drier than inside', async () => {
             lastData.home = homeWith(24, 65);
             lastData.weather = { temp: 20, humidity: 50, dew_point: 17 };

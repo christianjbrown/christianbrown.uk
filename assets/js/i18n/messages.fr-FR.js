@@ -204,7 +204,10 @@ export default {
     },
 
     // Appended to the status line when the climate favours opening a window.
-    windowAdvice: 'Mieux vaut sans doute ouvrir une fenêtre.',
+    windowAdvice: {
+        open: 'Mieux vaut sans doute ouvrir une fenêtre.',
+        airOut: 'Mieux vaut sans doute aérer une dizaine de minutes.',
+    },
 
     // The cookie consent dialog. `question` is a template with two holes, filled
     // at runtime with the two links; the holes are placeholders rather than

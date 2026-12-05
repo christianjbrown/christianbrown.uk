@@ -204,7 +204,10 @@ export default {
     },
 
     // Appended to the status line when the climate favours opening a window.
-    windowAdvice: 'Nok bedst at åbne et vindue.',
+    windowAdvice: {
+        open: 'Nok bedst at åbne et vindue.',
+        airOut: 'Nok værd at lufte ud i ti minutter.',
+    },
 
     // The cookie consent dialog. `question` is a template with two holes, filled
     // at runtime with the two links; the holes are placeholders rather than

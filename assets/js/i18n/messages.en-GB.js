@@ -268,8 +268,12 @@ export default {
 
     // Colour-theme toggle. `ariaLabelTemplate`'s {label} hole is filled with the
     // active theme label (see Theme.bindToggle).
-    // Appended to the status line when the climate favours opening a window.
-    windowAdvice: 'Probably best to open a window.',
+    // Appended to the status line, by what the climate favours: opening a window,
+    // or on a cold day a short airing.
+    windowAdvice: {
+        open: 'Probably best to open a window.',
+        airOut: 'Probably worth opening a window for ten minutes.',
+    },
 
     // The cookie consent dialog. `question` is a template with two holes, filled
     // at runtime with the two links; the holes are placeholders rather than

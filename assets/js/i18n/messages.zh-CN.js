@@ -199,7 +199,10 @@ export default {
     },
 
     // Appended to the status line when the climate favours opening a window.
-    windowAdvice: '也许最好开窗通风。',
+    windowAdvice: {
+        open: '也许最好开窗通风。',
+        airOut: '也许值得开窗通风十分钟。',
+    },
 
     // The cookie consent dialog. `question` is a template with two holes, filled
     // at runtime with the two links; the holes are placeholders rather than
