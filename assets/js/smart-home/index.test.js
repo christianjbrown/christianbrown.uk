@@ -14,6 +14,7 @@ import SectionFetcher from '../SectionFetcher.js';
 import SharedFetcher from '../SharedFetcher.js';
 import RangeLoader from '../smart-home-historical/RangeLoader.js';
 import ZoomGestures from '../smart-home-historical/ZoomGestures.js';
+import HoverReadout from '../smart-home-historical/HoverReadout.js';
 import { ZOOM_SETTINGS } from '../smart-home-historical/zoomSettings.js';
 
 const { factoryCtor, ctor, runAll, setupSchedule, chartCtor, chartStart, createFirstViewFetcher, createRangeFetcher, fetchRange } = vi.hoisted(() => {
@@ -123,7 +124,7 @@ describe('smart-home/index.js', () => {
         // the (stubbed) uPlot ctor, the first view from the same shared response,
         // the range reader, and the same catalogue, then started.
         expect(chartCtor).toHaveBeenCalledTimes(1);
-        const [chartEls, , firstView, chartFetchRange, rangeLoader, createGestures, chartCatalogue, chartSettings] = chartCtor.mock.calls[0];
+        const [chartEls, , firstView, chartFetchRange, rangeLoader, createGestures, readout, chartCatalogue, chartSettings] = chartCtor.mock.calls[0];
         expect(chartEls.chart).toBe(document.getElementById('historical-chart'));
         expect(chartEls.metricTemp).toBe(document.getElementById('chart-metric-temp'));
         expect(chartEls.metricHumidity).toBe(document.getElementById('chart-metric-humidity'));
@@ -137,6 +138,7 @@ describe('smart-home/index.js', () => {
         expect(createRangeFetcher).toHaveBeenCalledWith('https://cdn.example.com/smart-home/history');
         expect(rangeLoader).toBeInstanceOf(RangeLoader);
         expect(createGestures({ zoomTo() {}, zoomAround() {}, pan() {}, reset() {} })).toBeInstanceOf(ZoomGestures);
+        expect(readout).toBeInstanceOf(HoverReadout);
         expect(chartStart).toHaveBeenCalledTimes(1);
 
         vi.useFakeTimers();

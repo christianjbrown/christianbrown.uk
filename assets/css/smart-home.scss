@@ -510,6 +510,32 @@ main {
     }
 }
 
+// The box that follows the pointer over the chart with the hovered point's time
+// and reading. HoverReadout.js places it beside the pointer inside uPlot's
+// overlay; it never takes the pointer, so dragging to zoom still works.
+.historical-chart__readout {
+    position: absolute;
+    z-index: 1;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid $colour-hairline;
+    border-radius: 4px;
+    background: var(--c-bg);
+    color: $colour-grayscale-2;
+    font-family: $font-sans-serif;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.historical-chart__readout-time {
+    color: $colour-grayscale-1;
+}
+
+.historical-chart__readout-value {
+    font-weight: bold;
+}
+
 .historical-chart__status {
     margin-top: 0.75rem;
     color: $colour-grayscale-1;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatAxisTick, formatPoint, makeAxisValues, makePointValue, DAY_INCRS } from './chartTime.js';
+import { formatAxisTick, formatPoint, formatDay, makeAxisValues, makePointValue, makeReadoutTime, DAY_INCRS } from './chartTime.js';
 
 const MIDNIGHT = Date.UTC(2026, 6, 20) / 1000; // 2026-07-20 00:00 UTC → 01:00 BST
 const AFTERNOON = Date.UTC(2026, 6, 20, 14, 0) / 1000; // 14:00 UTC → 15:00 BST
@@ -52,5 +52,21 @@ describe('chartTime', () => {
     it('restricts daily ticks to day-or-longer spacings', () => {
         expect(DAY_INCRS[0]).toBe(DAY);
         expect(DAY_INCRS.every((incr) => incr >= DAY)).toBe(true);
+    });
+});
+
+describe('hover readout time', () => {
+    it('shows the date and the home time for hourly slices, in BST in summer', () => {
+        expect(makeReadoutTime('en-GB', true)(AFTERNOON)).toBe('20 Jul 2026, 15:00');
+    });
+
+    it('shows GMT in winter, whatever timezone the viewer is in', () => {
+        const winterAfternoon = Date.UTC(2026, 0, 15, 14, 0) / 1000;
+        expect(makeReadoutTime('en-GB', true)(winterAfternoon)).toBe('15 Jan 2026, 14:00');
+    });
+
+    it('shows the date alone for daily slices', () => {
+        expect(makeReadoutTime('en-GB', false)(MIDNIGHT)).toBe('20 Jul 2026');
+        expect(formatDay('en-GB', MIDNIGHT)).toBe('20 Jul 2026');
     });
 });

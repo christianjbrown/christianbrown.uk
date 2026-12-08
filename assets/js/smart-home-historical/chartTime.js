@@ -77,3 +77,32 @@ export function makeAxisValues(locale, hourly) {
 export function makePointValue(locale) {
     return (_self, secs) => (secs == null ? '' : formatPoint(locale, secs));
 }
+
+/**
+ * A day's date for the hover readout, for slices a day or longer, where a time
+ * of day would mean nothing.
+ *
+ * @param {String} locale
+ * @param {Number} timestampSecs  Unix seconds (UTC).
+ * @return {String}
+ */
+export function formatDay(locale, timestampSecs) {
+    return new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: TIME_ZONE,
+    }).format(new Date(timestampSecs * 1000));
+}
+
+/**
+ * The hover readout's time formatter: date and time in the home's time for
+ * slices shorter than a day, the date alone for longer ones.
+ *
+ * @param {String}  locale
+ * @param {Boolean} hourly  whether the current slices are shorter than a day.
+ * @return {function(Number): String}
+ */
+export function makeReadoutTime(locale, hourly) {
+    return hourly ? (secs) => formatPoint(locale, secs) : (secs) => formatDay(locale, secs);
+}

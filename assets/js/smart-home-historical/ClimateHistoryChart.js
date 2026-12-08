@@ -8,7 +8,8 @@ import { bucketsToSeries } from './chartData.js';
 import { withRollingBand } from './insideBand.js';
 import { readChartColors } from './chartColors.js';
 import { tempAxisValues, tempSeriesValue, humidityAxisValues, humiditySeriesValue } from './chartFormat.js';
-import { makeAxisValues, makePointValue, DAY_INCRS } from './chartTime.js';
+import { makeAxisValues, makePointValue, makeReadoutTime, DAY_INCRS } from './chartTime.js';
+import { mergeHooks } from './mergeHooks.js';
 
 const CHART_HEIGHT = 520;
 const FALLBACK_WIDTH = 640;
@@ -37,6 +38,7 @@ export default class ClimateHistoryChart {
     #fetchRange;
     #rangeLoader;
     #gestures;
+    #readout;
     #strings;
     #locale;
     #settings;
@@ -55,15 +57,17 @@ export default class ClimateHistoryChart {
      * @param {function(Number, Number): Promise<Object>} fetchRange  reads [from, to) in Unix seconds.
      * @param {{request: Function}} rangeLoader  fetches the data behind a window.
      * @param {Function} createGestures  zoom handlers to an object with `cursorOptions()` and `hooks()`.
+     * @param {{hooks: function(Function, Function): Object}} readout  the hover readout of time and value.
      * @param {Object}   catalogue       a message catalogue (defaults to en-GB).
      * @param {Object}   settings        zoom tunables (defaults to ZOOM_SETTINGS).
      */
-    constructor(els, uPlotCtor, firstView, fetchRange, rangeLoader, createGestures, catalogue = EN_GB, settings = ZOOM_SETTINGS) {
+    constructor(els, uPlotCtor, firstView, fetchRange, rangeLoader, createGestures, readout, catalogue = EN_GB, settings = ZOOM_SETTINGS) {
         this.#els = els;
         this.#uPlotCtor = uPlotCtor;
         this.#firstView = firstView;
         this.#fetchRange = fetchRange;
         this.#rangeLoader = rangeLoader;
+        this.#readout = readout;
         this.#strings = catalogue.climateHistory;
         this.#locale = catalogue.locale;
         this.#settings = settings;
@@ -280,7 +284,7 @@ export default class ClimateHistoryChart {
             'height': CHART_HEIGHT,
             'scales': { 'x': { 'time': true } },
             'cursor': this.#gestures.cursorOptions(),
-            'hooks': this.#gestures.hooks(),
+            'hooks': mergeHooks(this.#gestures.hooks(), this.#readout.hooks(makeReadoutTime(this.#locale, hourly), seriesValue)),
             'axes': [
                 timeAxis,
                 { 'stroke': colors.axis, 'grid': { 'stroke': colors.grid }, 'ticks': { 'stroke': colors.grid }, 'values': axisValues },
