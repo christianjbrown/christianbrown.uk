@@ -34,7 +34,14 @@ const COLOR_VARS = {
 };
 
 const CURSOR = { drag: { x: true } };
-const HOOKS = { ready: [] };
+const GESTURE_READY = () => {};
+const HOOKS = { ready: [GESTURE_READY] };
+const READOUT_READY = () => {};
+const READOUT_CURSOR = () => {};
+
+function fakeReadout() {
+    return { hooks: vi.fn(() => ({ ready: [READOUT_READY], setCursor: [READOUT_CURSOR] })) };
+}
 
 let themeObserverCb;
 let mediaChangeCb;
@@ -51,6 +58,7 @@ function fakeUplot() {
         instances.push(this);
     }
     FakeUplot.instances = instances;
+    FakeUplot.tzDate = (date) => date;
     return FakeUplot;
 }
 
@@ -115,10 +123,11 @@ function build({ routes, catalogue, settings } = {}) {
     const fetcher = sources(routes);
     const loader = fakeRangeLoader();
     const gestures = fakeGestures();
+    const readout = fakeReadout();
     const chart = catalogue === undefined
-        ? new ClimateHistoryChart(els, uPlot, fetcher.firstView, fetcher.fetchRange, loader, gestures)
-        : new ClimateHistoryChart(els, uPlot, fetcher.firstView, fetcher.fetchRange, loader, gestures, catalogue, settings);
-    return { els, uPlot, fetcher, loader, gestures, chart };
+        ? new ClimateHistoryChart(els, uPlot, fetcher.firstView, fetcher.fetchRange, loader, gestures, readout)
+        : new ClimateHistoryChart(els, uPlot, fetcher.firstView, fetcher.fetchRange, loader, gestures, readout, catalogue, settings);
+    return { els, uPlot, fetcher, loader, gestures, readout, chart };
 }
 
 async function started(options) {
@@ -155,7 +164,7 @@ afterEach(() => {
 describe('ClimateHistoryChart', () => {
     describe('first view', () => {
         it('draws the bundle window coloured from the CSS tokens and reads the longest range for bounds', async () => {
-            const { els, uPlot, fetcher } = await started();
+            const { els, uPlot, fetcher, readout } = await started();
 
             expect(fetcher.asked).toEqual([FIRST, OVERVIEW]);
             const overviewEnd = BUNDLE_END + HOUR;
@@ -166,7 +175,12 @@ describe('ClimateHistoryChart', () => {
             expect(plot.target).toBe(els.chart);
             expect(plot.opts.height).toBe(520);
             expect(plot.opts.cursor).toBe(CURSOR);
-            expect(plot.opts.hooks).toBe(HOOKS);
+            expect(plot.opts.tzDate(BUNDLE_START)).toEqual(new Date(BUNDLE_START * 1000));
+            expect(plot.opts.hooks).toEqual({ ready: [GESTURE_READY, READOUT_READY], setCursor: [READOUT_CURSOR] });
+            const [formatTime, formatValue] = readout.hooks.mock.calls[0];
+            // 19 July 00:00 UTC is 01:00 BST at home.
+            expect(formatTime(BUNDLE_START)).toBe('19 Jul 2026, 01:00');
+            expect(formatValue({}, 18)).toBe('18.00°C');
             expect(plot.opts.series[1].stroke).toBe('#555');
             expect(plot.opts.series[2].stroke).toBe('#75923c');
             expect(plot.opts.series[1].label).toBe('Outside temperature');

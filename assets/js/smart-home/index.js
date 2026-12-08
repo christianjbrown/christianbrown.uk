@@ -12,6 +12,7 @@ import { CLIMATE_CONTRACT } from './SmartHomeTemperatureTable.js';
 import { MET_WEATHER_CONTRACT } from './MetWeatherTable.js';
 import ClimateHistoryChart from '../smart-home-historical/ClimateHistoryChart.js';
 import ZoomGestures from '../smart-home-historical/ZoomGestures.js';
+import HoverReadout from '../smart-home-historical/HoverReadout.js';
 import { ZOOM_SETTINGS } from '../smart-home-historical/zoomSettings.js';
 import createFirstViewFetcher, { createRangeFetcher } from '../smart-home-historical/historicalFetcher.js';
 import RangeLoader from '../smart-home-historical/RangeLoader.js';
@@ -81,6 +82,6 @@ window.addEventListener('load',
         const timers = { 'setTimeout': (fn, ms) => window.setTimeout(fn, ms), 'clearTimeout': (id) => window.clearTimeout(id) };
         const fetchRange = createRangeFetcher(historyUrl);
         const rangeLoader = new RangeLoader(fetchRange, ZOOM_SETTINGS, timers);
-        void new ClimateHistoryChart(chartEls, uPlot, createFirstViewFetcher(bundleFetcher), fetchRange, rangeLoader, createGestures, catalogue, ZOOM_SETTINGS).start();
+        void new ClimateHistoryChart(chartEls, uPlot, createFirstViewFetcher(bundleFetcher), fetchRange, rangeLoader, createGestures, new HoverReadout(document), catalogue, ZOOM_SETTINGS).start();
     }
 );

@@ -37,6 +37,65 @@ export function formatAxisTick(locale, timestampSecs, showTime) {
 }
 
 /**
+ * The date label for a midnight tick on the hourly axis, with the weekday, so a
+ * day boundary reads at a glance among the times.
+ *
+ * @param {String} locale
+ * @param {Number} timestampSecs  Unix seconds (UTC).
+ * @return {String}
+ */
+export function formatDayTick(locale, timestampSecs) {
+    return new Intl.DateTimeFormat(locale, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: TIME_ZONE,
+    }).format(new Date(timestampSecs * 1000));
+}
+
+/**
+ * Whether a moment is midnight at home, the start of a day there (00:00 GMT in
+ * winter, 00:00 BST in summer).
+ *
+ * @param {Number} timestampSecs  Unix seconds (UTC).
+ * @return {Boolean}
+ */
+export function isHomeMidnight(timestampSecs) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric',
+        hourCycle: 'h23',
+        timeZone: TIME_ZONE,
+    }).formatToParts(new Date(timestampSecs * 1000));
+
+    return parts.filter((part) => part.type !== 'literal').every((part) => Number(part.value) === 0);
+}
+
+/**
+ * uPlot `tzDate` option: lays the time axis out in the home's timezone, so
+ * hourly ticks fall on whole hours there and always include midnight.
+ *
+ * @param {function(Date, String): Date} toZone  uPlot.tzDate.
+ * @return {function(Number): Date}
+ */
+export function makeTzDate(toZone) {
+    return (secs) => toZone(new Date(secs * 1000), TIME_ZONE);
+}
+
+/**
+ * One label on a time axis whose ticks are finer than a day: the date at home
+ * midnight, the time otherwise.
+ *
+ * @param {String} locale
+ * @param {Number} timestampSecs  Unix seconds (UTC).
+ * @return {String}
+ */
+export function formatHourlyTick(locale, timestampSecs) {
+    return isHomeMidnight(timestampSecs) ? formatDayTick(locale, timestampSecs) : formatAxisTick(locale, timestampSecs, true);
+}
+
+/**
  * The full date + time readout for the legend/cursor.
  *
  * @param {String} locale
@@ -57,7 +116,8 @@ export function formatPoint(locale, timestampSecs) {
 /**
  * uPlot x-axis `values` callback, bound to a locale and the current resolution.
  * The daily view always shows dates (never hours); the hourly view shows the
- * time within a day and the date at day-spaced ticks.
+ * time within a day, the date with its weekday at each home midnight, and the
+ * plain date at day-spaced ticks.
  *
  * @param {String}  locale
  * @param {Boolean} hourly  whether the current resolution is hourly.
@@ -65,7 +125,7 @@ export function formatPoint(locale, timestampSecs) {
  */
 export function makeAxisValues(locale, hourly) {
     return (_self, splits, _axisIdx, _foundSpace, foundIncr) =>
-        splits.map((secs) => formatAxisTick(locale, secs, hourly && foundIncr < DAY_SECONDS));
+        splits.map((secs) => (hourly && foundIncr < DAY_SECONDS ? formatHourlyTick(locale, secs) : formatAxisTick(locale, secs, false)));
 }
 
 /**
@@ -76,4 +136,33 @@ export function makeAxisValues(locale, hourly) {
  */
 export function makePointValue(locale) {
     return (_self, secs) => (secs == null ? '' : formatPoint(locale, secs));
+}
+
+/**
+ * A day's date for the hover readout, for slices a day or longer, where a time
+ * of day would mean nothing.
+ *
+ * @param {String} locale
+ * @param {Number} timestampSecs  Unix seconds (UTC).
+ * @return {String}
+ */
+export function formatDay(locale, timestampSecs) {
+    return new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: TIME_ZONE,
+    }).format(new Date(timestampSecs * 1000));
+}
+
+/**
+ * The hover readout's time formatter: date and time in the home's time for
+ * slices shorter than a day, the date alone for longer ones.
+ *
+ * @param {String}  locale
+ * @param {Boolean} hourly  whether the current slices are shorter than a day.
+ * @return {function(Number): String}
+ */
+export function makeReadoutTime(locale, hourly) {
+    return hourly ? (secs) => formatPoint(locale, secs) : (secs) => formatDay(locale, secs);
 }
