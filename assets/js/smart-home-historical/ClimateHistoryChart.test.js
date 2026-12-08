@@ -58,6 +58,7 @@ function fakeUplot() {
         instances.push(this);
     }
     FakeUplot.instances = instances;
+    FakeUplot.tzDate = (date) => date;
     return FakeUplot;
 }
 
@@ -174,6 +175,7 @@ describe('ClimateHistoryChart', () => {
             expect(plot.target).toBe(els.chart);
             expect(plot.opts.height).toBe(520);
             expect(plot.opts.cursor).toBe(CURSOR);
+            expect(plot.opts.tzDate(BUNDLE_START)).toEqual(new Date(BUNDLE_START * 1000));
             expect(plot.opts.hooks).toEqual({ ready: [GESTURE_READY, READOUT_READY], setCursor: [READOUT_CURSOR] });
             const [formatTime, formatValue] = readout.hooks.mock.calls[0];
             // 19 July 00:00 UTC is 01:00 BST at home.

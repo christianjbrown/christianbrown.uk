@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { formatAxisTick, formatPoint, formatDay, makeAxisValues, makePointValue, makeReadoutTime, DAY_INCRS } from './chartTime.js';
+import { describe, it, expect, vi } from 'vitest';
+import { formatAxisTick, formatPoint, formatDay, formatDayTick, isHomeMidnight, makeTzDate, makeAxisValues, makePointValue, makeReadoutTime, DAY_INCRS } from './chartTime.js';
 
 const MIDNIGHT = Date.UTC(2026, 6, 20) / 1000; // 2026-07-20 00:00 UTC → 01:00 BST
 const AFTERNOON = Date.UTC(2026, 6, 20, 14, 0) / 1000; // 14:00 UTC → 15:00 BST
@@ -68,5 +68,35 @@ describe('hover readout time', () => {
     it('shows the date alone for daily slices', () => {
         expect(makeReadoutTime('en-GB', false)(MIDNIGHT)).toBe('20 Jul 2026');
         expect(formatDay('en-GB', MIDNIGHT)).toBe('20 Jul 2026');
+    });
+});
+
+describe('day boundaries on the hourly axis', () => {
+    // 23:00 UTC on 19 July is midnight BST on the 20th; in January midnight is 00:00 UTC.
+    const SUMMER_MIDNIGHT = Date.UTC(2026, 6, 19, 23) / 1000;
+    const WINTER_MIDNIGHT = Date.UTC(2026, 11, 7) / 1000;
+
+    it('knows midnight at home, through the clocks changing', () => {
+        expect(isHomeMidnight(SUMMER_MIDNIGHT)).toBe(true);
+        expect(isHomeMidnight(MIDNIGHT)).toBe(false);
+        expect(isHomeMidnight(WINTER_MIDNIGHT)).toBe(true);
+        expect(isHomeMidnight(WINTER_MIDNIGHT + 30)).toBe(false);
+    });
+
+    it('labels a midnight tick with its weekday and date', () => {
+        expect(formatDayTick('en-GB', WINTER_MIDNIGHT)).toBe('Mon 7 Dec');
+        expect(makeAxisValues('en-GB', true)(null, [WINTER_MIDNIGHT - 3 * 3600, WINTER_MIDNIGHT, WINTER_MIDNIGHT + 3 * 3600], 0, 0, 3 * 3600))
+            .toEqual(['21:00', 'Mon 7 Dec', '03:00']);
+        expect(makeAxisValues('en-GB', true)(null, [SUMMER_MIDNIGHT], 0, 0, 3600)).toEqual(['Mon 20 Jul']);
+    });
+
+    it('keeps plain dates when the ticks are already days', () => {
+        expect(makeAxisValues('en-GB', true)(null, [WINTER_MIDNIGHT], 0, 0, DAY)).toEqual(['7 Dec']);
+    });
+
+    it('lays the axis out in home time', () => {
+        const toZone = vi.fn(() => 'zoned');
+        expect(makeTzDate(toZone)(WINTER_MIDNIGHT)).toBe('zoned');
+        expect(toZone).toHaveBeenCalledWith(new Date(WINTER_MIDNIGHT * 1000), 'Europe/London');
     });
 });

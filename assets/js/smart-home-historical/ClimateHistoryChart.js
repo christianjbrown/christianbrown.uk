@@ -8,7 +8,7 @@ import { bucketsToSeries } from './chartData.js';
 import { withRollingBand } from './insideBand.js';
 import { readChartColors } from './chartColors.js';
 import { tempAxisValues, tempSeriesValue, humidityAxisValues, humiditySeriesValue } from './chartFormat.js';
-import { makeAxisValues, makePointValue, makeReadoutTime, DAY_INCRS } from './chartTime.js';
+import { makeAxisValues, makePointValue, makeReadoutTime, makeTzDate, DAY_INCRS } from './chartTime.js';
 import { mergeHooks } from './mergeHooks.js';
 
 const CHART_HEIGHT = 520;
@@ -283,6 +283,7 @@ export default class ClimateHistoryChart {
             'width': this.#width(),
             'height': CHART_HEIGHT,
             'scales': { 'x': { 'time': true } },
+            'tzDate': makeTzDate(this.#uPlotCtor.tzDate),
             'cursor': this.#gestures.cursorOptions(),
             'hooks': mergeHooks(this.#gestures.hooks(), this.#readout.hooks(makeReadoutTime(this.#locale, hourly), seriesValue)),
             'axes': [
