@@ -50,7 +50,7 @@ javascripts:
                 </div>
                 <div class="faq">
                     <h3 id="how-it-works-heading">🏗️ How it works</h3>
-                    <img src="/assets/images/smart-home/how-it-works.svg" alt="Diagram showing how this page works: the browser loads the site from GitHub Pages and fetches everything else in one request through Fastly, which fronts a single Cloud Run function that reads it all from Cloud SQL. Two more Cloud Run functions write to Cloud SQL: Cloud Scheduler runs one that fetches the Met Office forecast, and at home the sensors report through the hub and a Raspberry Pi to the other" class="how-it-works" />
+                    <img src="/assets/images/smart-home/how-it-works.svg" alt="Diagram showing how this page works: the browser loads the site from GitHub Pages and fetches everything else in one request through Fastly, which fronts a single Cloud Run function that reads it all from Cloud SQL. Two more Cloud Run functions write to Cloud SQL: Cloud Scheduler runs one that fetches the Met Office forecast, and at home the sensors report through the hub and a Raspberry Pi to the other, with the Pi also fetching the tado° thermostat's readings from tado°" class="how-it-works" />
                     <p>This page is a static site built with <a href="https://jekyllrb.com/" target="_blank" rel="noopener noreferrer">Jekyll</a>. Its JavaScript makes a single request for everything it shows - indoor climate, outdoor weather and the climate history - and renders it in your browser. Behind that request, one function reads everything from a shared database, and two others keep the database filled. Here's how each part works.</p>
 
                     <details class="faq-section">
@@ -65,12 +65,13 @@ javascripts:
                     </details>
 
                     <details class="faq-section">
-                        <summary><h4>Indoor climate, from Samsung SmartThings sensors</h4></summary>
+                        <summary><h4>Indoor climate, from Samsung SmartThings sensors and a tado° thermostat</h4></summary>
                         <ul>
                             <li>The sensors are Zigbee devices paired with a <a href="https://www.smartthings.com/" target="_blank" rel="noopener noreferrer">Samsung SmartThings</a> hub. Each one runs a copy of Samsung's own Edge driver with one small addition: a Lua module that passes every temperature and humidity reading over the home network the moment it arrives, while the hub carries on with everything else it does.</li>
                             <li>A small Python service on a Raspberry Pi collects those readings and, at most every five minutes and only when something has changed, posts the latest from each sensor to a Cloud Run function, which stores it in the database.</li>
+                            <li>The bedroom's <a href="https://www.tado.com/" target="_blank" rel="noopener noreferrer">tado°</a> thermostat is a first generation one, which SmartThings can't talk to, so the same Pi asks tado°'s own API for its temperature and humidity every five minutes and sends them along with the rest.</li>
                             <li>Each batch from the Pi also adds the house average to the database, building the climate history the chart above is drawn from.</li>
-                            <li>When the page loads, readings older than 24 hours are flagged as stale, and the page averages the rest itself, both overall and per room. Nothing calls the SmartThings cloud, so there's no API plan or login to keep alive.</li>
+                            <li>When the page loads, readings older than 24 hours are flagged as stale, and the page averages the rest itself, both overall and per room. Nothing calls the SmartThings cloud, so there's no SmartThings API plan to pay for.</li>
                         </ul>
                     </details>
 
@@ -101,7 +102,7 @@ javascripts:
                         <li><a href="https://github.com/christianjbrown/christianbrown-database-go" target="_blank" rel="noopener noreferrer">christianbrown-database-go</a> - the Go reader for the shared database: the sensors, the current weather and the grouped min/max history queries.</li>
                         <li><a href="https://github.com/christianjbrown/cloud-run-function-lib-go" target="_blank" rel="noopener noreferrer">cloud-run-function-lib-go</a> - shared helpers for the Go Cloud Run functions: header auth, CORS, cache headers and the JSON envelope.</li>
                         <li><a href="https://github.com/christianjbrown/smartthings-edge-climate-drivers" target="_blank" rel="noopener noreferrer">smartthings-edge-climate-drivers</a> - SmartThings hub drivers that send every temperature and humidity reading to the Raspberry Pi.</li>
-                        <li><a href="https://github.com/christianjbrown/smartthings-relay" target="_blank" rel="noopener noreferrer">smartthings-relay</a> - the Raspberry Pi service that collects those readings and sends the latest to the cloud every few minutes.</li>
+                        <li><a href="https://github.com/christianjbrown/smartthings-relay" target="_blank" rel="noopener noreferrer">smartthings-relay</a> - the Raspberry Pi service that collects those readings, reads the tado° thermostat, and sends the latest to the cloud every few minutes.</li>
                         <li><a href="https://github.com/christianjbrown/cloud-run-function-smartthings-readings-php" target="_blank" rel="noopener noreferrer">cloud-run-function-smartthings-readings-php</a> - the Cloud Run function that receives the readings and saves them to the database.</li>
                         <li><a href="https://github.com/christianjbrown/terraform-fastly-christianbrownuk" target="_blank" rel="noopener noreferrer">terraform-fastly-christianbrownuk</a> - Terraform that defines the Fastly CDN configuration in front of the Cloud Run function.</li>
                         <li><a href="https://github.com/christianjbrown/cloud-run-function-met-office-weather-php" target="_blank" rel="noopener noreferrer">cloud-run-function-met-office-weather-php</a> - the Cloud Run function that fetches the outdoor weather forecast and saves it.</li>
