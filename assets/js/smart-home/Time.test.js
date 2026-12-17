@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import Time from './Time.js';
 import ZH_TW from '../i18n/messages.zh-TW.js';
+import DE_DE from '../i18n/messages.de-DE.js';
+import FR_FR from '../i18n/messages.fr-FR.js';
 
 const utc = (y, mo, d, h, mi) => Date.UTC(y, mo, d, h, mi);
 
@@ -98,6 +100,16 @@ describe('Time', () => {
             it('returns GMT in winter and BST in summer for London', () => {
                 expect(new Time(utc(2023, 0, 15, 12, 0), clock, 'Europe/London').getTimezoneAbbreviation()).toBe('GMT');
                 expect(new Time(utc(2023, 6, 15, 12, 0), clock, 'Europe/London').getTimezoneAbbreviation()).toBe('BST');
+            });
+
+            it('drops a zero offset that a locale spells out in winter', () => {
+                const winter = utc(2023, 0, 15, 12, 0);
+                expect(new Time(winter, clock, 'Europe/London', DE_DE).getTimezoneAbbreviation()).toBe('GMT');
+                expect(new Time(winter, clock, 'Europe/London', FR_FR).getTimezoneAbbreviation()).toBe('UTC');
+            });
+
+            it('keeps a non-zero offset', () => {
+                expect(new Time(utc(2023, 6, 15, 12, 0), clock, 'Europe/London', DE_DE).getTimezoneAbbreviation()).toBe('GMT+1');
             });
         });
 

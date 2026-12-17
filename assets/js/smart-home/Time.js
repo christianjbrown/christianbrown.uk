@@ -7,6 +7,9 @@ const MS_PER_SEC = 1000;
 const SECS_PER_MINUTE = 60;
 const SECS_PER_HOUR = SECS_PER_MINUTE * 60;
 const SECS_PER_DAY = SECS_PER_HOUR * 24;
+// A zero offset some locales and browsers spell out for winter London
+// ("GMT+0", "UTC+0"); the name before it says the same thing on its own.
+const ZERO_OFFSET = /[+-]0(?::00)?$/;
 
 export default class Time {
     #timestamp;
@@ -75,7 +78,7 @@ export default class Time {
         // output (e.g. "GMT"/"BST" for Europe/London).
         const parts = Intl.DateTimeFormat(this.#catalogue.locale, {'timeZone': this.#timezone, 'timeZoneName': 'short'}).formatToParts(new Date(this.#timestamp));
 
-        return parts.find((part) => part.type === 'timeZoneName').value;
+        return parts.find((part) => part.type === 'timeZoneName').value.replace(ZERO_OFFSET, '');
     }
 
     /**
