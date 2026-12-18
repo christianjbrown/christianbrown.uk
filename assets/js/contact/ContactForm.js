@@ -3,29 +3,15 @@
 import { SEND_RESULT } from './ContactSender.js';
 import { cleanLine, cleanText } from './clean.js';
 
-/**
- * What the status line says at each step.
- */
-export const CONTACT_MESSAGES = Object.freeze({
-    sending: 'Sending your message...',
-    notTicked: 'Please tick the reCAPTCHA box first.',
-    notHuman: 'reCAPTCHA did not accept that. Please tick the box again.',
-    invalid: 'Please fix the fields marked in red.',
-    duplicate: 'You have already sent this message.',
-    rateLimited: 'You have sent a lot of messages. Please try again later.',
-    timedOut: 'This is taking too long. Please try again.',
-    failed: 'Sorry, your message did not send. Please try again.',
-    unavailable: 'Sorry, the form could not load. Please try again later.',
-});
-
-// What the status line says after each refusal the function can give.
-const MESSAGE_BY_RESULT = Object.freeze({
-    [SEND_RESULT.NOT_HUMAN]: CONTACT_MESSAGES.notHuman,
-    [SEND_RESULT.INVALID]: CONTACT_MESSAGES.invalid,
-    [SEND_RESULT.DUPLICATE]: CONTACT_MESSAGES.duplicate,
-    [SEND_RESULT.RATE_LIMITED]: CONTACT_MESSAGES.rateLimited,
-    [SEND_RESULT.TIMED_OUT]: CONTACT_MESSAGES.timedOut,
-    [SEND_RESULT.FAILED]: CONTACT_MESSAGES.failed,
+// Which of the catalogue's status messages to show after each refusal the
+// function can give.
+const MESSAGE_KEY_BY_RESULT = Object.freeze({
+    [SEND_RESULT.NOT_HUMAN]: 'notHuman',
+    [SEND_RESULT.INVALID]: 'invalid',
+    [SEND_RESULT.DUPLICATE]: 'duplicate',
+    [SEND_RESULT.RATE_LIMITED]: 'rateLimited',
+    [SEND_RESULT.TIMED_OUT]: 'timedOut',
+    [SEND_RESULT.FAILED]: 'failed',
 });
 
 // The status line's data-state, which the stylesheet colours.
@@ -60,6 +46,7 @@ export default class ContactForm {
     #replacePage;
     #onRestore;
     #sentUrl;
+    #messages;
 
     /**
      * @param {HTMLFormElement} form
@@ -72,8 +59,10 @@ export default class ContactForm {
      * @param {Function} onRestore calls back when the browser brings the page
      * back from its back/forward cache
      * @param {String} sentUrl the confirmation page
+     * @param {Object} messages what the status line says at each step, in the
+     * visitor's language: the contact catalogue's status section
      */
-    constructor(form, button, status, fieldErrors, recaptcha, sender, replacePage, onRestore, sentUrl) {
+    constructor(form, button, status, fieldErrors, recaptcha, sender, replacePage, onRestore, sentUrl, messages) {
         this.#form = form;
         this.#button = button;
         this.#status = status;
@@ -83,6 +72,7 @@ export default class ContactForm {
         this.#replacePage = replacePage;
         this.#onRestore = onRestore;
         this.#sentUrl = sentUrl;
+        this.#messages = messages;
     }
 
     /**
@@ -102,7 +92,7 @@ export default class ContactForm {
             await this.#recaptcha.load(recaptchaContainer);
             this.#button.disabled = false;
         } catch {
-            this.#say(CONTACT_MESSAGES.unavailable, STATUS_STATE_ERROR);
+            this.#say(this.#messages.unavailable, STATUS_STATE_ERROR);
         }
     }
 
@@ -116,13 +106,13 @@ export default class ContactForm {
         this.#fieldErrors.clear();
         const captcha = this.#recaptcha.token();
         if (!captcha) {
-            this.#say(CONTACT_MESSAGES.notTicked, STATUS_STATE_ERROR);
+            this.#say(this.#messages.notTicked, STATUS_STATE_ERROR);
             return;
         }
 
         const name = cleanLine(this.#value(FIELD_NAME));
         this.#button.disabled = true;
-        this.#say(CONTACT_MESSAGES.sending);
+        this.#say(this.#messages.sending);
 
         const { result, errors } = await this.#sender.send({
             subject: SUBJECT_PREFIX + name,
@@ -142,7 +132,8 @@ export default class ContactForm {
         this.#recaptcha.reset();
         this.#button.disabled = false;
         const shown = result === SEND_RESULT.INVALID && this.#fieldErrors.show(errors);
-        const message = result === SEND_RESULT.INVALID && !shown ? CONTACT_MESSAGES.failed : MESSAGE_BY_RESULT[result];
+        const key = result === SEND_RESULT.INVALID && !shown ? MESSAGE_KEY_BY_RESULT[SEND_RESULT.FAILED] : MESSAGE_KEY_BY_RESULT[result];
+        const message = this.#messages[key];
         this.#say(message, STATUS_STATE_ERROR);
     }
 

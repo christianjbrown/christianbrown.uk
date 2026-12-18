@@ -296,4 +296,47 @@ export default {
             perSlice: 'par {size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'fr',
+        heading: 'Contact',
+        intro: 'Envoyez-moi un message et je vous répondrai.',
+        nameLabel: 'Nom',
+        emailLabel: 'E-mail',
+        messageLabel: 'Message',
+        send: 'Envoyer',
+        status: {
+            sending: 'Envoi de votre message...',
+            notTicked: 'Veuillez d\'abord cocher la case reCAPTCHA.',
+            notHuman: 'reCAPTCHA ne l\'a pas accepté. Veuillez cocher la case à nouveau.',
+            invalid: 'Veuillez corriger les champs signalés en rouge.',
+            duplicate: 'Vous avez déjà envoyé ce message.',
+            rateLimited: 'Vous avez envoyé beaucoup de messages. Veuillez réessayer plus tard.',
+            timedOut: 'Cela prend trop de temps. Veuillez réessayer.',
+            failed: 'Désolé, votre message n\'a pas été envoyé. Veuillez réessayer.',
+            unavailable: 'Désolé, le formulaire n\'a pas pu se charger. Veuillez réessayer plus tard.',
+        },
+        fields: {
+            name: {
+                missing: 'Veuillez saisir votre nom.',
+                invalid: 'Veuillez saisir votre nom sur une seule ligne.',
+                too_long: 'Veuillez raccourcir votre nom à 200 caractères.',
+            },
+            email: {
+                missing: 'Veuillez saisir votre adresse e-mail.',
+                invalid: 'Veuillez saisir une vraie adresse e-mail, comme name@example.com.',
+                too_long: 'Cette adresse e-mail est trop longue.',
+            },
+            message: {
+                missing: 'Veuillez écrire un message.',
+                too_long: 'Veuillez raccourcir votre message à 10\u202f000 caractères.',
+            },
+        },
+        sentHeading: 'Message envoyé',
+        sentThanks: 'Merci pour votre message. Je vous répondrai bientôt.',
+    },
 };

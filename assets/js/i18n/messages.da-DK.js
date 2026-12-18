@@ -296,4 +296,47 @@ export default {
             perSlice: 'pr. {size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'da',
+        heading: 'Kontakt',
+        intro: 'Send mig en besked, så vender jeg tilbage til dig.',
+        nameLabel: 'Navn',
+        emailLabel: 'E-mail',
+        messageLabel: 'Besked',
+        send: 'Send',
+        status: {
+            sending: 'Sender din besked...',
+            notTicked: 'Sæt først flueben i reCAPTCHA-feltet.',
+            notHuman: 'reCAPTCHA godkendte det ikke. Sæt flueben i feltet igen.',
+            invalid: 'Ret de felter, der er markeret med rødt.',
+            duplicate: 'Du har allerede sendt denne besked.',
+            rateLimited: 'Du har sendt mange beskeder. Prøv igen senere.',
+            timedOut: 'Det tager for lang tid. Prøv igen.',
+            failed: 'Beklager, din besked blev ikke sendt. Prøv igen.',
+            unavailable: 'Beklager, formularen kunne ikke indlæses. Prøv igen senere.',
+        },
+        fields: {
+            name: {
+                missing: 'Skriv dit navn.',
+                invalid: 'Skriv dit navn på én linje.',
+                too_long: 'Forkort dit navn til 200 tegn.',
+            },
+            email: {
+                missing: 'Skriv din e-mailadresse.',
+                invalid: 'Skriv en rigtig e-mailadresse, f.eks. name@example.com.',
+                too_long: 'Den e-mailadresse er for lang.',
+            },
+            message: {
+                missing: 'Skriv en besked.',
+                too_long: 'Forkort din besked til 10.000 tegn.',
+            },
+        },
+        sentHeading: 'Besked sendt',
+        sentThanks: 'Tak fordi du skrev. Jeg vender snart tilbage til dig.',
+    },
 };

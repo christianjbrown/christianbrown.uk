@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { FIELD_NAMES, FIELD_MESSAGES } from './fieldMessages.js';
+import { FIELD_NAMES } from './fieldMessages.js';
+import EN_GB from '../i18n/messages.en-GB.js';
 
 const { formCtor, start, senderCtor, widgetCtor, errorsCtor } = vi.hoisted(() => ({
     errorsCtor: vi.fn(),
@@ -48,6 +49,7 @@ describe('contact page entry point', () => {
             <script type="application/json" id="contact-config">
                 {"endpoint": "https://functions.test/email-me", "siteKey": "key", "scriptUrl": "https://recaptcha.test/enterprise.js", "sentUrl": "/contact/sent/", "timeoutMs": 45000}
             </script>
+            <h2 id="contact-heading">Contact</h2>
             <form id="contact-form"><button id="contact-send"></button></form>
             <p id="contact-status"></p>
             <div id="contact-recaptcha"></div>`;
@@ -55,12 +57,13 @@ describe('contact page entry point', () => {
 
         await import('./index.js');
 
-        expect(widgetCtor).toHaveBeenCalledWith(window, document, 'https://recaptcha.test/enterprise.js', 'key');
+        expect(widgetCtor).toHaveBeenCalledWith(window, document, 'https://recaptcha.test/enterprise.js', 'key', EN_GB.contact.recaptchaLanguage);
+        expect(document.getElementById('contact-send').textContent).toBe(EN_GB.contact.send);
         const [fetch, endpoint, timeoutSignal, timeoutMs] = senderCtor.mock.calls[0];
         expect(endpoint).toBe('https://functions.test/email-me');
         expect(timeoutMs).toBe(45000);
         expect(timeoutSignal(45000)).toBeInstanceOf(AbortSignal);
-        expect(errorsCtor).toHaveBeenCalledWith(document.getElementById('contact-form'), FIELD_NAMES, FIELD_MESSAGES);
+        expect(errorsCtor).toHaveBeenCalledWith(document.getElementById('contact-form'), FIELD_NAMES, EN_GB.contact.fields);
         expect(await fetch('url', { method: 'POST' })).toBe('response');
         expect(window.fetch).toHaveBeenCalledWith('url', { method: 'POST' });
         expect(formCtor.mock.calls[0].slice(0, 3)).toEqual([
@@ -68,7 +71,8 @@ describe('contact page entry point', () => {
             document.getElementById('contact-send'),
             document.getElementById('contact-status'),
         ]);
-        const [, , , , , , navigate, onRestore, sentUrl] = formCtor.mock.calls[0];
+        const [, , , , , , navigate, onRestore, sentUrl, messages] = formCtor.mock.calls[0];
+        expect(messages).toBe(EN_GB.contact.status);
         const restored = vi.fn();
         onRestore(restored);
         window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));

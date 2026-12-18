@@ -377,4 +377,47 @@ export default {
             perSlice: 'per {size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'en-GB',
+        heading: 'Contact',
+        intro: 'Send me a message and I\'ll get back to you.',
+        nameLabel: 'Name',
+        emailLabel: 'Email',
+        messageLabel: 'Message',
+        send: 'Send',
+        status: {
+            sending: 'Sending your message...',
+            notTicked: 'Please tick the reCAPTCHA box first.',
+            notHuman: 'reCAPTCHA did not accept that. Please tick the box again.',
+            invalid: 'Please fix the fields marked in red.',
+            duplicate: 'You have already sent this message.',
+            rateLimited: 'You have sent a lot of messages. Please try again later.',
+            timedOut: 'This is taking too long. Please try again.',
+            failed: 'Sorry, your message did not send. Please try again.',
+            unavailable: 'Sorry, the form could not load. Please try again later.',
+        },
+        fields: {
+            name: {
+                missing: 'Please enter your name.',
+                invalid: 'Please enter your name on one line.',
+                too_long: 'Please shorten your name to 200 characters.',
+            },
+            email: {
+                missing: 'Please enter your email address.',
+                invalid: 'Please enter a real email address, like name@example.com.',
+                too_long: 'That email address is too long.',
+            },
+            message: {
+                missing: 'Please write a message.',
+                too_long: 'Please shorten your message to 10,000 characters.',
+            },
+        },
+        sentHeading: 'Message sent',
+        sentThanks: 'Thanks for getting in touch. I\'ll get back to you soon.',
+    },
 };

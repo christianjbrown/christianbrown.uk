@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import FieldErrors from './FieldErrors.js';
-import { FIELD_NAMES, FIELD_MESSAGES } from './fieldMessages.js';
+import { FIELD_NAMES } from './fieldMessages.js';
+import EN_GB from '../i18n/messages.en-GB.js';
+
+const FIELD_MESSAGES = EN_GB.contact.fields;
 
 describe('FieldErrors', () => {
     let form, errors;
