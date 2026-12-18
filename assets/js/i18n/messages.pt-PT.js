@@ -292,4 +292,47 @@ export default {
             perSlice: 'por {size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'pt-PT',
+        heading: 'Contacto',
+        intro: 'Envie-me uma mensagem e eu respondo-lhe.',
+        nameLabel: 'Nome',
+        emailLabel: 'E-mail',
+        messageLabel: 'Mensagem',
+        send: 'Enviar',
+        status: {
+            sending: 'A enviar a sua mensagem...',
+            notTicked: 'Assinale primeiro a caixa do reCAPTCHA.',
+            notHuman: 'O reCAPTCHA não aceitou. Assinale a caixa novamente.',
+            invalid: 'Corrija os campos assinalados a vermelho.',
+            duplicate: 'Já enviou esta mensagem.',
+            rateLimited: 'Enviou muitas mensagens. Tente novamente mais tarde.',
+            timedOut: 'Está a demorar demasiado. Tente novamente.',
+            failed: 'Lamento, a sua mensagem não foi enviada. Tente novamente.',
+            unavailable: 'Lamento, não foi possível carregar o formulário. Tente novamente mais tarde.',
+        },
+        fields: {
+            name: {
+                missing: 'Introduza o seu nome.',
+                invalid: 'Introduza o seu nome numa só linha.',
+                too_long: 'Encurte o seu nome para 200 caracteres.',
+            },
+            email: {
+                missing: 'Introduza o seu endereço de e-mail.',
+                invalid: 'Introduza um endereço de e-mail real, como name@example.com.',
+                too_long: 'Esse endereço de e-mail é demasiado longo.',
+            },
+            message: {
+                missing: 'Escreva uma mensagem.',
+                too_long: 'Encurte a sua mensagem para 10\u202f000 caracteres.',
+            },
+        },
+        sentHeading: 'Mensagem enviada',
+        sentThanks: 'Obrigado pelo contacto. Respondo-lhe em breve.',
+    },
 };

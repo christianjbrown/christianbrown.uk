@@ -292,4 +292,47 @@ export default {
             perSlice: '每{size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'zh-TW',
+        heading: '聯絡',
+        intro: '給我傳個訊息，我會回覆您。',
+        nameLabel: '姓名',
+        emailLabel: '電子郵件',
+        messageLabel: '訊息',
+        send: '傳送',
+        status: {
+            sending: '正在傳送您的訊息…',
+            notTicked: '請先勾選 reCAPTCHA 核取方塊。',
+            notHuman: 'reCAPTCHA 未通過驗證，請重新勾選核取方塊。',
+            invalid: '請修正標示為紅色的欄位。',
+            duplicate: '您已經傳送過這則訊息。',
+            rateLimited: '您傳送的訊息過多，請稍後再試。',
+            timedOut: '等候時間過長，請重試。',
+            failed: '抱歉，您的訊息未能傳送，請重試。',
+            unavailable: '抱歉，表單無法載入，請稍後再試。',
+        },
+        fields: {
+            name: {
+                missing: '請輸入您的姓名。',
+                invalid: '請在一行內輸入您的姓名。',
+                too_long: '請將姓名縮短至 200 個字元以內。',
+            },
+            email: {
+                missing: '請輸入您的電子郵件地址。',
+                invalid: '請輸入有效的電子郵件地址，例如 name@example.com。',
+                too_long: '這個電子郵件地址太長。',
+            },
+            message: {
+                missing: '請輸入訊息內容。',
+                too_long: '請將訊息縮短至 10,000 個字元以內。',
+            },
+        },
+        sentHeading: '訊息已傳送',
+        sentThanks: '感謝您的來信，我會盡快回覆您。',
+    },
 };

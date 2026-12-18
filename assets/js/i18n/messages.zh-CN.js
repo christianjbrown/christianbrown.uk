@@ -291,4 +291,47 @@ export default {
             perSlice: '每{size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'zh-CN',
+        heading: '联系',
+        intro: '给我发消息，我会回复您。',
+        nameLabel: '姓名',
+        emailLabel: '电子邮件',
+        messageLabel: '消息',
+        send: '发送',
+        status: {
+            sending: '正在发送您的消息…',
+            notTicked: '请先勾选 reCAPTCHA 复选框。',
+            notHuman: 'reCAPTCHA 未通过验证，请重新勾选复选框。',
+            invalid: '请修改标为红色的字段。',
+            duplicate: '您已经发送过这条消息。',
+            rateLimited: '您发送的消息过多，请稍后再试。',
+            timedOut: '等待时间过长，请重试。',
+            failed: '抱歉，您的消息未能发送，请重试。',
+            unavailable: '抱歉，表单无法加载，请稍后再试。',
+        },
+        fields: {
+            name: {
+                missing: '请输入您的姓名。',
+                invalid: '请在一行内输入您的姓名。',
+                too_long: '请将姓名缩短到 200 个字符以内。',
+            },
+            email: {
+                missing: '请输入您的电子邮件地址。',
+                invalid: '请输入有效的电子邮件地址，例如 name@example.com。',
+                too_long: '该电子邮件地址过长。',
+            },
+            message: {
+                missing: '请输入消息内容。',
+                too_long: '请将消息缩短到 10,000 个字符以内。',
+            },
+        },
+        sentHeading: '消息已发送',
+        sentThanks: '感谢您的来信，我会尽快回复您。',
+    },
 };

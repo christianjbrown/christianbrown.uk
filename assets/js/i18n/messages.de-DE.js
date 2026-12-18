@@ -296,4 +296,47 @@ export default {
             perSlice: 'pro {size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'de',
+        heading: 'Kontakt',
+        intro: 'Schreiben Sie mir eine Nachricht, und ich melde mich bei Ihnen.',
+        nameLabel: 'Name',
+        emailLabel: 'E-Mail',
+        messageLabel: 'Nachricht',
+        send: 'Senden',
+        status: {
+            sending: 'Ihre Nachricht wird gesendet...',
+            notTicked: 'Bitte setzen Sie zuerst das Häkchen bei reCAPTCHA.',
+            notHuman: 'reCAPTCHA hat das nicht akzeptiert. Bitte setzen Sie das Häkchen erneut.',
+            invalid: 'Bitte korrigieren Sie die rot markierten Felder.',
+            duplicate: 'Diese Nachricht haben Sie bereits gesendet.',
+            rateLimited: 'Sie haben sehr viele Nachrichten gesendet. Bitte versuchen Sie es später noch einmal.',
+            timedOut: 'Das dauert zu lange. Bitte versuchen Sie es noch einmal.',
+            failed: 'Ihre Nachricht konnte leider nicht gesendet werden. Bitte versuchen Sie es noch einmal.',
+            unavailable: 'Das Formular konnte leider nicht geladen werden. Bitte versuchen Sie es später noch einmal.',
+        },
+        fields: {
+            name: {
+                missing: 'Bitte geben Sie Ihren Namen ein.',
+                invalid: 'Bitte geben Sie Ihren Namen in einer Zeile ein.',
+                too_long: 'Bitte kürzen Sie Ihren Namen auf 200 Zeichen.',
+            },
+            email: {
+                missing: 'Bitte geben Sie Ihre E-Mail-Adresse ein.',
+                invalid: 'Bitte geben Sie eine echte E-Mail-Adresse ein, z. B. name@example.com.',
+                too_long: 'Diese E-Mail-Adresse ist zu lang.',
+            },
+            message: {
+                missing: 'Bitte schreiben Sie eine Nachricht.',
+                too_long: 'Bitte kürzen Sie Ihre Nachricht auf 10.000 Zeichen.',
+            },
+        },
+        sentHeading: 'Nachricht gesendet',
+        sentThanks: 'Danke für Ihre Nachricht. Ich melde mich bald bei Ihnen.',
+    },
 };

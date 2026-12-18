@@ -296,4 +296,47 @@ export default {
             perSlice: 'per {size}',
         },
     },
+
+    // The contact page and the page it moves to once a message has sent.
+    // recaptchaLanguage is the hl code Google's reCAPTCHA widget is drawn in;
+    // status is the line between the checkbox and Send; fields are the
+    // messages under each field, keyed by the reason the function gives.
+    contact: {
+        recaptchaLanguage: 'nl',
+        heading: 'Contact',
+        intro: 'Stuur me een bericht, dan neem ik contact met je op.',
+        nameLabel: 'Naam',
+        emailLabel: 'E-mail',
+        messageLabel: 'Bericht',
+        send: 'Versturen',
+        status: {
+            sending: 'Je bericht wordt verstuurd...',
+            notTicked: 'Vink eerst het reCAPTCHA-vakje aan.',
+            notHuman: 'reCAPTCHA heeft dat niet geaccepteerd. Vink het vakje opnieuw aan.',
+            invalid: 'Verbeter de rood gemarkeerde velden.',
+            duplicate: 'Je hebt dit bericht al verstuurd.',
+            rateLimited: 'Je hebt veel berichten verstuurd. Probeer het later opnieuw.',
+            timedOut: 'Dit duurt te lang. Probeer het opnieuw.',
+            failed: 'Sorry, je bericht is niet verstuurd. Probeer het opnieuw.',
+            unavailable: 'Sorry, het formulier kon niet worden geladen. Probeer het later opnieuw.',
+        },
+        fields: {
+            name: {
+                missing: 'Vul je naam in.',
+                invalid: 'Vul je naam in op één regel.',
+                too_long: 'Kort je naam in tot 200 tekens.',
+            },
+            email: {
+                missing: 'Vul je e-mailadres in.',
+                invalid: 'Vul een echt e-mailadres in, zoals name@example.com.',
+                too_long: 'Dat e-mailadres is te lang.',
+            },
+            message: {
+                missing: 'Schrijf een bericht.',
+                too_long: 'Kort je bericht in tot 10.000 tekens.',
+            },
+        },
+        sentHeading: 'Bericht verstuurd',
+        sentThanks: 'Bedankt voor je bericht. Ik neem snel contact met je op.',
+    },
 };

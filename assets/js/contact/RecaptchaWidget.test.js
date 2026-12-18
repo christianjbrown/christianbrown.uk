@@ -17,7 +17,7 @@ describe('RecaptchaWidget', () => {
         };
         fakeWindow = { grecaptcha: { enterprise: api } };
         container = document.createElement('div');
-        widget = new RecaptchaWidget(fakeWindow, document, SCRIPT_URL, SITE_KEY);
+        widget = new RecaptchaWidget(fakeWindow, document, SCRIPT_URL, SITE_KEY, 'de');
     });
 
     function loadedScript() {
@@ -31,6 +31,7 @@ describe('RecaptchaWidget', () => {
         expect(url.origin + url.pathname).toBe(SCRIPT_URL);
         expect(url.searchParams.get('onload')).toBe(RECAPTCHA_ONLOAD_CALLBACK);
         expect(url.searchParams.get('render')).toBe('explicit');
+        expect(url.searchParams.get('hl')).toBe('de');
         expect(loadedScript().async).toBe(true);
     });
 

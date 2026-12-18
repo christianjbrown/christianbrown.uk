@@ -7,6 +7,8 @@ export const RECAPTCHA_ONLOAD_CALLBACK = 'contactRecaptchaLoaded';
 // Render the widget ourselves rather than letting the script look for a
 // `.g-recaptcha` element, so the page knows exactly when it is ready.
 const RENDER_MODE = 'explicit';
+// The script's parameter for the language the checkbox and its puzzles use.
+const LANGUAGE_PARAMETER = 'hl';
 
 /**
  * The reCAPTCHA Enterprise checkbox. Loads Google's script on demand, draws the
@@ -17,6 +19,7 @@ export default class RecaptchaWidget {
     #document;
     #scriptUrl;
     #siteKey;
+    #language;
     #widgetId = null;
 
     /**
@@ -24,12 +27,14 @@ export default class RecaptchaWidget {
      * @param {Document} document
      * @param {String} scriptUrl Google's enterprise.js
      * @param {String} siteKey
+     * @param {String} language the language code to draw the checkbox in
      */
-    constructor(window, document, scriptUrl, siteKey) {
+    constructor(window, document, scriptUrl, siteKey, language) {
         this.#window = window;
         this.#document = document;
         this.#scriptUrl = scriptUrl;
         this.#siteKey = siteKey;
+        this.#language = language;
     }
 
     /**
@@ -49,6 +54,7 @@ export default class RecaptchaWidget {
             const url = new URL(this.#scriptUrl);
             url.searchParams.set('onload', RECAPTCHA_ONLOAD_CALLBACK);
             url.searchParams.set('render', RENDER_MODE);
+            url.searchParams.set(LANGUAGE_PARAMETER, this.#language);
 
             const script = this.#document.createElement('script');
             script.src = url.toString();

@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import ContactForm, { CONTACT_MESSAGES, STATUS_STATE_ERROR, SUBJECT_PREFIX } from './ContactForm.js';
+import ContactForm, { STATUS_STATE_ERROR, SUBJECT_PREFIX } from './ContactForm.js';
+import EN_GB from '../i18n/messages.en-GB.js';
+
+const CONTACT_MESSAGES = EN_GB.contact.status;
 import { SEND_RESULT } from './ContactSender.js';
 
 describe('ContactForm', () => {
@@ -29,7 +32,7 @@ describe('ContactForm', () => {
         sender = { send: vi.fn(() => Promise.resolve({ result: SEND_RESULT.SENT, errors: [] })) };
         navigate = vi.fn();
         onRestore = vi.fn();
-        contactForm = new ContactForm(form, button, status, fieldErrors, recaptcha, sender, navigate, onRestore, SENT_URL);
+        contactForm = new ContactForm(form, button, status, fieldErrors, recaptcha, sender, navigate, onRestore, SENT_URL, CONTACT_MESSAGES);
     });
 
     function refuse(result, errors = []) {
