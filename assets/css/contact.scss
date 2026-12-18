@@ -56,8 +56,10 @@
     }
 
     // The widget is a fixed 304 x 78 iframe; reserving its height stops the
-    // button jumping down when it arrives.
+    // button jumping down when it arrives. It sits at the right-hand edge,
+    // with the status line and the Send button under it.
     &__recaptcha {
+        align-self: flex-end;
         min-height: 78px;
     }
 
@@ -80,9 +82,14 @@
     }
 }
 
+// The status line between the reCAPTCHA checkbox and Send, right-aligned with
+// both. Its height is kept while empty so the button does not move when a
+// message appears, and it is pulled up to sit with the checkbox above it.
 .contact-status {
     font-size: 1.1rem;
+    margin: -0.5rem 0 0;
     min-height: 1.5em;
+    text-align: right;
 
     &[data-state="error"] {
         color: $colour-error;
