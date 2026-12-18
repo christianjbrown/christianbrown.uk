@@ -1,0 +1,77 @@
+---
+---
+
+@import 'vars';
+
+// The contact page's form: one column of full-width fields, the reCAPTCHA
+// checkbox, and a Send button in the accent, matching the consent dialog's
+// accept button.
+.contact-form {
+    display: flex;
+    flex-direction: column;
+    max-width: 40rem;
+    row-gap: 1.25rem;
+
+    &__field {
+        color: $colour-grayscale-2;
+        display: flex;
+        flex-direction: column;
+        font-family: $font-sans-serif;
+        font-size: 1.1rem;
+        row-gap: 0.4rem;
+    }
+
+    input,
+    textarea {
+        background: transparent;
+        border: 1px solid $colour-grayscale-1;
+        border-radius: 0.5rem;
+        color: $colour-grayscale-2;
+        padding: 0.65rem 0.75rem;
+        width: 100%;
+    }
+
+    textarea {
+        min-height: 12rem;
+        resize: vertical;
+    }
+
+    input:focus-visible,
+    textarea:focus-visible {
+        border-color: $colour-accent;
+        outline: 2px solid $colour-accent;
+        outline-offset: 1px;
+    }
+
+    // The widget is a fixed 304 x 78 iframe; reserving its height stops the
+    // button jumping down when it arrives.
+    &__recaptcha {
+        min-height: 78px;
+    }
+
+    &__send {
+        align-self: flex-start;
+        background: $colour-accent;
+        border: 1px solid $colour-accent;
+        border-radius: 0.5rem;
+        color: $colour-on-accent;
+        cursor: pointer;
+        font-family: $font-sans-serif;
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+    }
+}
+
+.contact-status {
+    font-size: 1.1rem;
+    min-height: 1.5em;
+
+    &[data-state="error"] {
+        color: $colour-error;
+    }
+}
