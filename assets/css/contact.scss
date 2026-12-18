@@ -3,6 +3,12 @@
 
 @import 'vars';
 
+// The sent page's tick: roughly a capital's height where the cap unit is not
+// supported, the space before the heading, and the size of the tick mark.
+$sent-tick-fallback-size: 0.7em;
+$sent-tick-gap: 0.35em;
+$sent-tick-glyph-size: 0.55em;
+
 // The contact page's form: one column of full-width fields, the reCAPTCHA
 // checkbox, and a Send button in the accent, matching the consent dialog's
 // accept button.
@@ -96,8 +102,8 @@
     }
 }
 
-// The page a sent message lands on: a big tick in the accent above the
-// confirmation, so there is no missing that it went.
+// The page a sent message lands on: the heading with a tick in the accent
+// just before it, then the thanks.
 .contact-sent {
     align-items: center;
     display: flex;
@@ -105,19 +111,32 @@
     padding: 2rem 0;
     text-align: center;
 
+    // As tall as the heading's capital letters (1cap), standing on its
+    // baseline. With nothing in its own flow, the box's baseline is its bottom
+    // edge, so vertical-align: baseline puts it on the line; the tick itself is
+    // laid over it.
     &__tick {
-        align-items: center;
         background: $colour-accent;
         border-radius: 50%;
-        color: $colour-on-accent;
-        display: flex;
-        font-size: 3.5rem;
-        height: 6rem;
-        justify-content: center;
-        width: 6rem;
+        display: inline-block;
+        height: $sent-tick-fallback-size;
+        height: 1cap;
+        margin-right: $sent-tick-gap;
+        position: relative;
+        vertical-align: baseline;
+        width: $sent-tick-fallback-size;
+        width: 1cap;
 
         &::before {
+            align-items: center;
+            color: $colour-on-accent;
             content: "\2713";
+            display: flex;
+            font-size: $sent-tick-glyph-size;
+            inset: 0;
+            justify-content: center;
+            line-height: 1;
+            position: absolute;
         }
     }
 
