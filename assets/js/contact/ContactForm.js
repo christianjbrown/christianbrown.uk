@@ -1,6 +1,7 @@
 'use strict';
 
 import { SEND_RESULT } from './ContactSender.js';
+import { cleanLine, cleanText } from './clean.js';
 
 /**
  * What the status line says at each step.
@@ -31,6 +32,7 @@ const MESSAGE_BY_RESULT = Object.freeze({
 export const STATUS_STATE_ERROR = 'error';
 const STATUS_STATE_ATTRIBUTE = 'data-state';
 
+
 // The email's subject line, ahead of the sender's name.
 export const SUBJECT_PREFIX = 'Contact form message from ';
 
@@ -38,12 +40,15 @@ export const SUBJECT_PREFIX = 'Contact form message from ';
 const FIELD_NAME = 'name';
 const FIELD_EMAIL = 'email';
 const FIELD_MESSAGE = 'message';
+const FIELDS = Object.freeze([FIELD_NAME, FIELD_EMAIL, FIELD_MESSAGE]);
+const EMPTY = '';
 
 /**
  * The contact page's form: waits for the reCAPTCHA checkbox, then sends each
- * filled-in form along with its token. A sent message moves on to the
- * confirmation page; a refused one is explained beside its fields or in the
- * status line, with everything typed left in place.
+ * filled-in form along with its token. A sent message empties the form and
+ * replaces the page with the confirmation, so Back cannot return to it full; a
+ * refused one is explained beside its fields or in the status line, with
+ * everything typed left in place.
  */
 export default class ContactForm {
     #form;
@@ -52,7 +57,8 @@ export default class ContactForm {
     #fieldErrors;
     #recaptcha;
     #sender;
-    #navigate;
+    #replacePage;
+    #onRestore;
     #sentUrl;
 
     /**
@@ -62,17 +68,20 @@ export default class ContactForm {
      * @param {FieldErrors} fieldErrors
      * @param {RecaptchaWidget} recaptcha
      * @param {ContactSender} sender
-     * @param {Function} navigate goes to a URL
+     * @param {Function} replacePage swaps this page for a URL in the history
+     * @param {Function} onRestore calls back when the browser brings the page
+     * back from its back/forward cache
      * @param {String} sentUrl the confirmation page
      */
-    constructor(form, button, status, fieldErrors, recaptcha, sender, navigate, sentUrl) {
+    constructor(form, button, status, fieldErrors, recaptcha, sender, replacePage, onRestore, sentUrl) {
         this.#form = form;
         this.#button = button;
         this.#status = status;
         this.#fieldErrors = fieldErrors;
         this.#recaptcha = recaptcha;
         this.#sender = sender;
-        this.#navigate = navigate;
+        this.#replacePage = replacePage;
+        this.#onRestore = onRestore;
         this.#sentUrl = sentUrl;
     }
 
@@ -87,6 +96,7 @@ export default class ContactForm {
             event.preventDefault();
             void this.submit();
         });
+        this.#onRestore(() => this.#empty());
 
         try {
             await this.#recaptcha.load(recaptchaContainer);
@@ -110,20 +120,21 @@ export default class ContactForm {
             return;
         }
 
-        const name = this.#value(FIELD_NAME).trim();
+        const name = cleanLine(this.#value(FIELD_NAME));
         this.#button.disabled = true;
         this.#say(CONTACT_MESSAGES.sending);
 
         const { result, errors } = await this.#sender.send({
             subject: SUBJECT_PREFIX + name,
-            body: this.#value(FIELD_MESSAGE),
+            body: cleanText(this.#value(FIELD_MESSAGE)),
             name,
-            email: this.#value(FIELD_EMAIL).trim(),
+            email: cleanLine(this.#value(FIELD_EMAIL)),
             captcha,
         });
 
         if (result === SEND_RESULT.SENT) {
-            this.#navigate(this.#sentUrl);
+            this.#empty();
+            this.#replacePage(this.#sentUrl);
             return;
         }
 
@@ -133,6 +144,16 @@ export default class ContactForm {
         const shown = result === SEND_RESULT.INVALID && this.#fieldErrors.show(errors);
         const message = result === SEND_RESULT.INVALID && !shown ? CONTACT_MESSAGES.failed : MESSAGE_BY_RESULT[result];
         this.#say(message, STATUS_STATE_ERROR);
+    }
+
+    // Back to a blank form, so nothing sent can be sent again from it.
+    #empty() {
+        FIELDS.forEach((name) => {
+            this.#form.elements.namedItem(name).value = EMPTY;
+        });
+        this.#fieldErrors.clear();
+        this.#recaptcha.reset();
+        this.#say(EMPTY);
     }
 
     #value(name) {

@@ -15,6 +15,9 @@ import {
 
 // The endpoint, site key, script URL, confirmation page and timeout, written
 // into the page from _config.yml as inert JSON.
+// Fired when the page is shown, including from the back/forward cache.
+const PAGE_SHOW_EVENT = 'pageshow';
+
 const config = JSON.parse(document.getElementById(CONTACT_CONFIG_ID).textContent);
 const form = document.getElementById(CONTACT_FORM_ID);
 
@@ -30,6 +33,11 @@ void new ContactForm(
         (ms) => AbortSignal.timeout(ms),
         config.timeoutMs,
     ),
-    (url) => window.location.assign(url),
+    (url) => window.location.replace(url),
+    (restored) => window.addEventListener(PAGE_SHOW_EVENT, (event) => {
+        if (event.persisted) {
+            restored();
+        }
+    }),
     config.sentUrl,
 ).start(document.getElementById(CONTACT_RECAPTCHA_ID));

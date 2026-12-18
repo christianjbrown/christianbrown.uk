@@ -4,13 +4,13 @@ import { SEND_RESULT } from './ContactSender.js';
 
 describe('ContactForm', () => {
     const SENT_URL = '/contact/sent/';
-    let form, button, status, container, fieldErrors, recaptcha, sender, navigate, contactForm;
+    let form, button, status, container, fieldErrors, recaptcha, sender, navigate, onRestore, contactForm;
 
     beforeEach(() => {
         document.body.innerHTML = `
             <form id="f">
-                <input name="name" value="  Sam  ">
-                <input name="email" value=" sam@example.net ">
+                <input name="name" value="\u00a0 Sam\u200b ">
+                <input name="email" value=" sam@example.net\ufeff">
                 <textarea name="message">Hello there</textarea>
                 <button id="b" disabled>Send</button>
             </form>
@@ -28,7 +28,8 @@ describe('ContactForm', () => {
         };
         sender = { send: vi.fn(() => Promise.resolve({ result: SEND_RESULT.SENT, errors: [] })) };
         navigate = vi.fn();
-        contactForm = new ContactForm(form, button, status, fieldErrors, recaptcha, sender, navigate, SENT_URL);
+        onRestore = vi.fn();
+        contactForm = new ContactForm(form, button, status, fieldErrors, recaptcha, sender, navigate, onRestore, SENT_URL);
     });
 
     function refuse(result, errors = []) {
@@ -60,7 +61,8 @@ describe('ContactForm', () => {
         expect(event.defaultPrevented).toBe(true);
     });
 
-    it('clears old errors, sends the trimmed fields with the token and moves on', async () => {
+    it('clears old errors, sends the cleaned fields with the token, empties the form and moves on', async () => {
+        form.elements.namedItem('message').value = ' Hello there\r\n';
         await contactForm.submit();
 
         expect(fieldErrors.clear).toHaveBeenCalled();
@@ -72,8 +74,24 @@ describe('ContactForm', () => {
             captcha: 'token',
         });
         expect(navigate).toHaveBeenCalledWith(SENT_URL);
-        expect(status.textContent).toBe(CONTACT_MESSAGES.sending);
+        expect(form.elements.namedItem('name').value).toBe('');
+        expect(form.elements.namedItem('message').value).toBe('');
+        expect(recaptcha.reset).toHaveBeenCalled();
+        expect(status.textContent).toBe('');
         expect(status.hasAttribute('data-state')).toBe(false);
+    });
+
+    it('empties itself when the browser brings it back', async () => {
+        await contactForm.start(container);
+        status.textContent = CONTACT_MESSAGES.sending;
+        const restored = onRestore.mock.calls[0][0];
+        form.elements.namedItem('message').value = 'Sent already';
+        restored();
+
+        expect(form.elements.namedItem('message').value).toBe('');
+        expect(fieldErrors.clear).toHaveBeenCalled();
+        expect(recaptcha.reset).toHaveBeenCalled();
+        expect(status.textContent).toBe('');
     });
 
     it('asks for a tick before sending anything', async () => {
