@@ -26,18 +26,21 @@ javascripts:
 <!-- method="post" with Send disabled until the script has loaded, so a visitor
      without JavaScript can never put their message in a query string. -->
 <!-- autocomplete="off" on the form and each field keeps the browser from
-     filling in, or offering, saved names and addresses. -->
+     filling in, or offering, saved names and addresses. Password managers
+     ignore that, so each field also carries their own opt-outs:
+     data-1p-ignore (1Password), data-lpignore (LastPass) and data-bwignore
+     (Bitwarden). -->
 <form id="contact-form" class="contact-form" method="post" autocomplete="off">
     <label class="contact-form__field">Name
-        <input type="text" name="name" autocomplete="off" maxlength="200" required autofocus aria-describedby="contact-error-name">
+        <input type="text" name="name" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore maxlength="200" required autofocus aria-describedby="contact-error-name">
     </label>
     <p class="contact-form__error" id="contact-error-name" data-error-for="name" hidden></p>
     <label class="contact-form__field">Email
-        <input type="email" name="email" autocomplete="off" maxlength="320" required aria-describedby="contact-error-email">
+        <input type="email" name="email" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore maxlength="320" required aria-describedby="contact-error-email">
     </label>
     <p class="contact-form__error" id="contact-error-email" data-error-for="email" hidden></p>
     <label class="contact-form__field">Message
-        <textarea name="message" rows="8" maxlength="10000" autocomplete="off" required aria-describedby="contact-error-message"></textarea>
+        <textarea name="message" rows="8" maxlength="10000" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore required aria-describedby="contact-error-message"></textarea>
     </label>
     <p class="contact-form__error" id="contact-error-message" data-error-for="message" hidden></p>
     <div id="contact-recaptcha" class="contact-form__recaptcha"></div>
