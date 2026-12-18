@@ -68,11 +68,17 @@ describe('contact page entry point', () => {
             document.getElementById('contact-send'),
             document.getElementById('contact-status'),
         ]);
-        const [, , , , , , navigate, sentUrl] = formCtor.mock.calls[0];
+        const [, , , , , , navigate, onRestore, sentUrl] = formCtor.mock.calls[0];
+        const restored = vi.fn();
+        onRestore(restored);
+        window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
+        expect(restored).not.toHaveBeenCalled();
+        window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+        expect(restored).toHaveBeenCalled();
         expect(sentUrl).toBe('/contact/sent/');
         const assign = vi.fn();
         const realLocation = window.location;
-        Object.defineProperty(window, 'location', { configurable: true, value: { assign } });
+        Object.defineProperty(window, 'location', { configurable: true, value: { replace: assign } });
         navigate('/contact/sent/');
         Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
         expect(assign).toHaveBeenCalledWith('/contact/sent/');
