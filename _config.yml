@@ -63,6 +63,10 @@ smart_home_use_local: false
 # CSP of a page that sets `contact_form: true`, and of no other.
 contact_endpoint: "https://europe-west1-christianbrown.cloudfunctions.net/email-me"
 contact_recaptcha_site_key: "6Le310ouAAAAAIG2oir8aBBDW-sDK09_N1_rXpiF"
+# How long the form waits for the function before giving up. Long enough for a
+# cold start, the reCAPTCHA check (10s) and the Gmail send (15s), and short of
+# Cloud Run's 60 second request limit.
+contact_timeout_ms: 45000
 recaptcha_script_url: "https://www.google.com/recaptcha/enterprise.js"
 recaptcha_csp_script_src: "https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/"
 recaptcha_csp_frame_src: "https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/"

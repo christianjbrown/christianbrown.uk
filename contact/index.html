@@ -1,0 +1,46 @@
+---
+layout: "global"
+title: "Contact Christian Brown"
+description: "Send Christian Brown a message"
+noindex: true
+contact_form: true
+stylesheets:
+    - "/assets/css/contact.css"
+javascripts:
+    - "/assets/js/contact/index.js"
+---
+<!-- Where the form posts, which reCAPTCHA key it shows and how long it waits, from _config.yml.
+     Inert JSON rather than a script, so the strict script-src CSP holds; read
+     by /assets/js/contact/index.js. -->
+<script type="application/json" id="contact-config">
+{
+    "endpoint": {{ site.contact_endpoint | jsonify }},
+    "siteKey": {{ site.contact_recaptcha_site_key | jsonify }},
+    "scriptUrl": {{ site.recaptcha_script_url | jsonify }},
+    "sentUrl": "/contact/sent/",
+    "timeoutMs": {{ site.contact_timeout_ms | jsonify }}
+}
+</script>
+<h2>Contact</h2>
+<p>Send me a message and I'll get back to you.</p>
+<!-- method="post" with Send disabled until the script has loaded, so a visitor
+     without JavaScript can never put their message in a query string. -->
+<!-- autocomplete="off" on the form and each field keeps the browser from
+     filling in, or offering, saved names and addresses. -->
+<form id="contact-form" class="contact-form" method="post" autocomplete="off">
+    <label class="contact-form__field">Name
+        <input type="text" name="name" autocomplete="off" maxlength="200" required autofocus aria-describedby="contact-error-name">
+    </label>
+    <p class="contact-form__error" id="contact-error-name" data-error-for="name" hidden></p>
+    <label class="contact-form__field">Email
+        <input type="email" name="email" autocomplete="off" maxlength="320" required aria-describedby="contact-error-email">
+    </label>
+    <p class="contact-form__error" id="contact-error-email" data-error-for="email" hidden></p>
+    <label class="contact-form__field">Message
+        <textarea name="message" rows="8" maxlength="10000" autocomplete="off" required aria-describedby="contact-error-message"></textarea>
+    </label>
+    <p class="contact-form__error" id="contact-error-message" data-error-for="message" hidden></p>
+    <div id="contact-recaptcha" class="contact-form__recaptcha"></div>
+    <button type="submit" id="contact-send" class="contact-form__send" disabled>Send</button>
+</form>
+<p id="contact-status" class="contact-status" role="status" aria-live="polite"></p>
