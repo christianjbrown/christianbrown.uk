@@ -3,7 +3,8 @@ import ContactForm, { CONTACT_MESSAGES, STATUS_STATE_ERROR, SUBJECT_PREFIX } fro
 import { SEND_RESULT } from './ContactSender.js';
 
 describe('ContactForm', () => {
-    let form, button, status, container, recaptcha, sender, contactForm;
+    const SENT_URL = '/contact/sent/';
+    let form, button, status, container, fieldErrors, recaptcha, sender, navigate, contactForm;
 
     beforeEach(() => {
         document.body.innerHTML = `
@@ -19,14 +20,20 @@ describe('ContactForm', () => {
         button = document.getElementById('b');
         status = document.getElementById('s');
         container = document.getElementById('r');
+        fieldErrors = { show: vi.fn(() => true), clear: vi.fn() };
         recaptcha = {
             load: vi.fn(() => Promise.resolve()),
             token: vi.fn(() => 'token'),
             reset: vi.fn(),
         };
-        sender = { send: vi.fn(() => Promise.resolve(SEND_RESULT.SENT)) };
-        contactForm = new ContactForm(form, button, status, recaptcha, sender);
+        sender = { send: vi.fn(() => Promise.resolve({ result: SEND_RESULT.SENT, errors: [] })) };
+        navigate = vi.fn();
+        contactForm = new ContactForm(form, button, status, fieldErrors, recaptcha, sender, navigate, SENT_URL);
     });
+
+    function refuse(result, errors = []) {
+        sender.send.mockReturnValue(Promise.resolve({ result, errors }));
+    }
 
     it('enables Send once the checkbox has loaded', async () => {
         await contactForm.start(container);
@@ -48,14 +55,15 @@ describe('ContactForm', () => {
         await contactForm.start(container);
         const event = new Event('submit', { cancelable: true });
         form.dispatchEvent(event);
-        await vi.waitFor(() => expect(status.textContent).toBe(CONTACT_MESSAGES.sent));
+        await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(SENT_URL));
 
         expect(event.defaultPrevented).toBe(true);
     });
 
-    it('sends the trimmed fields with the token and hides the form', async () => {
+    it('clears old errors, sends the trimmed fields with the token and moves on', async () => {
         await contactForm.submit();
 
+        expect(fieldErrors.clear).toHaveBeenCalled();
         expect(sender.send).toHaveBeenCalledWith({
             subject: SUBJECT_PREFIX + 'Sam',
             body: 'Hello there',
@@ -63,8 +71,8 @@ describe('ContactForm', () => {
             email: 'sam@example.net',
             captcha: 'token',
         });
-        expect(form.hidden).toBe(true);
-        expect(status.textContent).toBe(CONTACT_MESSAGES.sent);
+        expect(navigate).toHaveBeenCalledWith(SENT_URL);
+        expect(status.textContent).toBe(CONTACT_MESSAGES.sending);
         expect(status.hasAttribute('data-state')).toBe(false);
     });
 
@@ -79,15 +87,37 @@ describe('ContactForm', () => {
 
     it.each([
         [SEND_RESULT.NOT_HUMAN, CONTACT_MESSAGES.notHuman],
+        [SEND_RESULT.DUPLICATE, CONTACT_MESSAGES.duplicate],
+        [SEND_RESULT.RATE_LIMITED, CONTACT_MESSAGES.rateLimited],
+        [SEND_RESULT.TIMED_OUT, CONTACT_MESSAGES.timedOut],
         [SEND_RESULT.FAILED, CONTACT_MESSAGES.failed],
-    ])('after %s, keeps the form, resets the checkbox and says so', async (result, message) => {
-        sender.send.mockReturnValue(Promise.resolve(result));
+    ])('after %s, keeps what was typed, resets the checkbox and says so', async (result, message) => {
+        refuse(result);
         await contactForm.submit();
 
-        expect(form.hidden).toBe(false);
+        expect(navigate).not.toHaveBeenCalled();
+        expect(form.elements.namedItem('message').value).toBe('Hello there');
         expect(recaptcha.reset).toHaveBeenCalled();
         expect(button.disabled).toBe(false);
+        expect(fieldErrors.show).not.toHaveBeenCalled();
         expect(status.textContent).toBe(message);
         expect(status.getAttribute('data-state')).toBe(STATUS_STATE_ERROR);
+    });
+
+    it('shows refused fields beside the fields', async () => {
+        const errors = [{ field: 'email', reason: 'invalid' }];
+        refuse(SEND_RESULT.INVALID, errors);
+        await contactForm.submit();
+
+        expect(fieldErrors.show).toHaveBeenCalledWith(errors);
+        expect(status.textContent).toBe(CONTACT_MESSAGES.invalid);
+    });
+
+    it('falls back to the general message when it cannot place the errors', async () => {
+        fieldErrors.show.mockReturnValue(false);
+        refuse(SEND_RESULT.INVALID, [{ field: 'subject', reason: 'too_long' }]);
+        await contactForm.submit();
+
+        expect(status.textContent).toBe(CONTACT_MESSAGES.failed);
     });
 });

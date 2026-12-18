@@ -7,11 +7,24 @@ import { SEND_RESULT } from './ContactSender.js';
  */
 export const CONTACT_MESSAGES = Object.freeze({
     sending: 'Sending your message...',
-    sent: 'Thanks, your message is on its way.',
     notTicked: 'Please tick the reCAPTCHA box first.',
     notHuman: 'reCAPTCHA did not accept that. Please tick the box again.',
+    invalid: 'Please fix the fields marked in red.',
+    duplicate: 'You have already sent this message.',
+    rateLimited: 'You have sent a lot of messages. Please try again later.',
+    timedOut: 'This is taking too long. Please try again.',
     failed: 'Sorry, your message did not send. Please try again.',
     unavailable: 'Sorry, the form could not load. Please try again later.',
+});
+
+// What the status line says after each refusal the function can give.
+const MESSAGE_BY_RESULT = Object.freeze({
+    [SEND_RESULT.NOT_HUMAN]: CONTACT_MESSAGES.notHuman,
+    [SEND_RESULT.INVALID]: CONTACT_MESSAGES.invalid,
+    [SEND_RESULT.DUPLICATE]: CONTACT_MESSAGES.duplicate,
+    [SEND_RESULT.RATE_LIMITED]: CONTACT_MESSAGES.rateLimited,
+    [SEND_RESULT.TIMED_OUT]: CONTACT_MESSAGES.timedOut,
+    [SEND_RESULT.FAILED]: CONTACT_MESSAGES.failed,
 });
 
 // The status line's data-state, which the stylesheet colours.
@@ -21,30 +34,46 @@ const STATUS_STATE_ATTRIBUTE = 'data-state';
 // The email's subject line, ahead of the sender's name.
 export const SUBJECT_PREFIX = 'Contact form message from ';
 
+// The form's own field names.
+const FIELD_NAME = 'name';
+const FIELD_EMAIL = 'email';
+const FIELD_MESSAGE = 'message';
+
 /**
  * The contact page's form: waits for the reCAPTCHA checkbox, then sends each
- * filled-in form along with its token and reports how it went.
+ * filled-in form along with its token. A sent message moves on to the
+ * confirmation page; a refused one is explained beside its fields or in the
+ * status line, with everything typed left in place.
  */
 export default class ContactForm {
     #form;
     #button;
     #status;
+    #fieldErrors;
     #recaptcha;
     #sender;
+    #navigate;
+    #sentUrl;
 
     /**
      * @param {HTMLFormElement} form
      * @param {HTMLButtonElement} button
      * @param {HTMLElement} status
+     * @param {FieldErrors} fieldErrors
      * @param {RecaptchaWidget} recaptcha
      * @param {ContactSender} sender
+     * @param {Function} navigate goes to a URL
+     * @param {String} sentUrl the confirmation page
      */
-    constructor(form, button, status, recaptcha, sender) {
+    constructor(form, button, status, fieldErrors, recaptcha, sender, navigate, sentUrl) {
         this.#form = form;
         this.#button = button;
         this.#status = status;
+        this.#fieldErrors = fieldErrors;
         this.#recaptcha = recaptcha;
         this.#sender = sender;
+        this.#navigate = navigate;
+        this.#sentUrl = sentUrl;
     }
 
     /**
@@ -69,39 +98,45 @@ export default class ContactForm {
 
     /**
      * Sends the form as it stands. The browser has already checked the fields
-     * by the time the submit event fires.
+     * by the time the submit event fires; the function checks them again.
      *
      * @return {Promise<void>}
      */
     async submit() {
+        this.#fieldErrors.clear();
         const captcha = this.#recaptcha.token();
         if (!captcha) {
             this.#say(CONTACT_MESSAGES.notTicked, STATUS_STATE_ERROR);
             return;
         }
 
-        const fields = this.#form.elements;
-        const name = fields.namedItem('name').value.trim();
+        const name = this.#value(FIELD_NAME).trim();
         this.#button.disabled = true;
         this.#say(CONTACT_MESSAGES.sending);
 
-        const result = await this.#sender.send({
+        const { result, errors } = await this.#sender.send({
             subject: SUBJECT_PREFIX + name,
-            body: fields.namedItem('message').value,
+            body: this.#value(FIELD_MESSAGE),
             name,
-            email: fields.namedItem('email').value.trim(),
+            email: this.#value(FIELD_EMAIL).trim(),
             captcha,
         });
 
         if (result === SEND_RESULT.SENT) {
-            this.#form.hidden = true;
-            this.#say(CONTACT_MESSAGES.sent);
+            this.#navigate(this.#sentUrl);
             return;
         }
 
+        // A token is good for one check only, so every retry needs a fresh tick.
         this.#recaptcha.reset();
         this.#button.disabled = false;
-        this.#say(result === SEND_RESULT.NOT_HUMAN ? CONTACT_MESSAGES.notHuman : CONTACT_MESSAGES.failed, STATUS_STATE_ERROR);
+        const shown = result === SEND_RESULT.INVALID && this.#fieldErrors.show(errors);
+        const message = result === SEND_RESULT.INVALID && !shown ? CONTACT_MESSAGES.failed : MESSAGE_BY_RESULT[result];
+        this.#say(message, STATUS_STATE_ERROR);
+    }
+
+    #value(name) {
+        return this.#form.elements.namedItem(name).value;
     }
 
     #say(text, state = null) {
