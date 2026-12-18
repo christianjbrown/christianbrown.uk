@@ -3,11 +3,15 @@
     "standard": "WCAG2AA",
     "timeout": 30000,
     "chromeLaunchConfig": {
-      "args": ["--no-sandbox", "--disable-setuid-sandbox"]
+      "args": [
+        "--no-sandbox",
+        "--disable-setuid-sandbox"
+      ]
     }
   },
   "urls": [
     "http://localhost:8080/",
-    "http://localhost:8080/smart-home.html"
+    "http://localhost:8080/smart-home.html",
+    "http://localhost:8080/contact.html"
   ]
 }

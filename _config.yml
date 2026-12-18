@@ -56,6 +56,17 @@ smart_home_url_prod: "https://cdn.christianbrown.uk/get-smart-home"
 smart_home_url_dev: "http://127.0.0.1:8080"
 smart_home_use_local: false
 
+# The contact page's form posts to the email-me Cloud Run function, which only
+# sends a message once reCAPTCHA Enterprise has confirmed the checkbox token.
+# The site key is public by design: the widget reads it from the page. The
+# layout allows the endpoint and Google's reCAPTCHA script and frames in the
+# CSP of a page that sets `contact_form: true`, and of no other.
+contact_endpoint: "https://europe-west1-christianbrown.cloudfunctions.net/email-me"
+contact_recaptcha_site_key: "6Le310ouAAAAAIG2oir8aBBDW-sDK09_N1_rXpiF"
+recaptcha_script_url: "https://www.google.com/recaptcha/enterprise.js"
+recaptcha_csp_script_src: "https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/"
+recaptcha_csp_frame_src: "https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/"
+
 header_safari_tab_mask_color: "#5bbad5"
 header_theme_color: "#ffffff"
 header_msapplication_tile_color: "#ffffff"
@@ -84,4 +95,5 @@ exclude:
   - "*.test.js"
   - "assets/js/*.test.js"
   - "assets/js/smart-home/*.test.js"
+  - "assets/js/contact/*.test.js"
   - "config/stylelint-jekyll-scss.mjs"

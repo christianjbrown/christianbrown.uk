@@ -24,6 +24,10 @@ The smart-home page (and the CV's indoor-temperature link) load everything from 
 
 To point it at the function running on your own machine, set `smart_home_use_local: true` in `_config.yml` and restart the server. The dev and production URLs live alongside the flag (`smart_home_url_dev` / `smart_home_url_prod`); when the flag is on, the layout also whitelists the dev origin in the page's `connect-src` CSP.
 
+## Contact form
+
+`/contact` posts to the email-me Cloud Run function (`contact_endpoint` in `_config.yml`), which only sends the message once reCAPTCHA Enterprise has confirmed the checkbox token. The page is not linked from anywhere yet and is marked `noindex`. Its `contact_form: true` front matter is what lets the layout add the endpoint and Google's reCAPTCHA script and frames to that page's CSP, and no other page's. The reCAPTCHA key accepts `localhost`, so the checkbox renders under a local serve, but the function only accepts posts from the live domain.
+
 # :busts_in_silhouette: LinkedIn
 
 The CV markdown in this repo is the source of truth; the [LinkedIn profile](https://www.linkedin.com/in/christianjbrown/) is a downstream copy that has to be updated by hand — LinkedIn has no public write API for profile experience.
