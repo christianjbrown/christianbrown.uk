@@ -9,6 +9,9 @@ $sent-tick-fallback-size: 0.7em;
 $sent-tick-gap: 0.35em;
 $sent-tick-glyph-size: 0.55em;
 
+// The space between one row of the contact form and the next.
+$contact-form-row-gap: 1.25rem;
+
 // The contact page's form: one column of full-width fields, the reCAPTCHA
 // checkbox, and a Send button in the accent, matching the consent dialog's
 // accept button.
@@ -16,7 +19,7 @@ $sent-tick-glyph-size: 0.55em;
     display: flex;
     flex-direction: column;
     max-width: 40rem;
-    row-gap: 1.25rem;
+    row-gap: $contact-form-row-gap;
 
     &__field {
         color: $colour-grayscale-2;
@@ -99,6 +102,14 @@ $sent-tick-glyph-size: 0.55em;
 
     &[data-state="error"] {
         color: $colour-error;
+    }
+
+    // With nothing to say it takes no room: no height, and it gives back one
+    // of the two row gaps around it, so the reCAPTCHA and Send sit one gap
+    // apart. It stays rendered so screen readers still announce new text.
+    &:empty {
+        margin: 0 0 calc(-1 * #{$contact-form-row-gap});
+        min-height: 0;
     }
 }
 
